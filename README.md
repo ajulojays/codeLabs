@@ -2,9 +2,31 @@
 
 Open index.html in a modern browser. Choose Upload scripts or drop multiple UTF-8 scripts. Each becomes a local project with an editable outline split at comments, blank lines and section boundaries. Review ranges before presenting. Public GitHub file links can also be imported when network access permits.
 
-Edit a step to add a figure, explanation, equation (x_i, x^{2}), workflow node or speaker notes. Use matching workflow labels across steps to build a clickable sequence. Optional on-device AI uses the browser LanguageModel API when available. Otherwise review the generated prompt before sharing with an approved assistant.
+Edit a step to add a figure, explanation, equation (x_i, x^{2}), workflow node or speaker notes. Use matching workflow labels across steps to build a clickable sequence. Use the local launcher for direct AI summaries or copy the prompt to an approved assistant.
 
 Use left/right to navigate. Share only the Audience window to keep notes private. Scripts are displayed without execution. Browser storage is local and limited. Check the save indicator after applying changes. Export HTML saves one editable presentation with all source lines and figures but omits notes. Reopened exports are session-only. Review all content before sharing.
+
+## Quick install for Ubuntu and WSL
+
+With Git installed, run as a normal user in Ubuntu. This downloads and runs the official Claude Code, Codex and Ollama installers for missing tools. Review setup.sh first if required by your organization. System dependencies and Ollama may prompt for sudo.
+
+```bash
+cd ~
+git clone https://github.com/ajulojays/codeLabs.git && cd codeLabs && bash setup.sh
+```
+
+Existing clone? Run this from the repository to update and install missing tools.
+
+```bash
+git pull --ff-only && bash setup.sh
+```
+
+- Preview without installing with `bash setup.sh --dry-run`.
+- Restart your shell after setup or run `export PATH="$HOME/.local/bin:$HOME/.codex/bin:$PATH"`.
+- Sign in with `claude`, exit Claude, then run `codex login`. Use your own approved accounts. Sign-in is separate from installation.
+- Optional local model download (several GB) with `bash setup.sh --model`. Start `ollama serve` in another Ubuntu terminal if the service is stopped.
+- Start with `python3 launch.py`. To check dependencies and launch together use `bash setup.sh --start`.
+- No automatic Git hooks are installed. Existing tools are skipped. Python 3.9 or newer is required.
 
 ## Ubuntu and WSL
 

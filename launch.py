@@ -64,6 +64,10 @@ class Studio(BaseHTTPRequestHandler):
             return self.reply(200, {"studio": True})
         self.reply(404, {})
 
+    def reject(self, reason, status=400):
+        self.log_message("Summary rejected: %s", reason)
+        self.reply(status, {"error": reason})
+
     def do_POST(self):
         host = self.headers.get("Host")
         if (host not in HOSTS or self.headers.get("Origin") != "http://" + host
@@ -71,14 +75,20 @@ class Studio(BaseHTTPRequestHandler):
             return self.reply(403, {})
         try:
             n = int(self.headers.get("Content-Length", "0"))
-            if not 0 < n <= 100000:
-                raise ValueError
+            if n > 160000:
+                return self.reject("Request exceeds 160000 bytes. Refresh codeLabs and retry.", 413)
+            if n <= 0:
+                return self.reject("Missing request body.")
             data = json.loads(self.rfile.read(n))
             provider, prompt = data["provider"], data["prompt"]
-            if provider not in (*COMMANDS, "ollama") or not isinstance(prompt, str) or not 0 < len(prompt) <= 24000:
-                raise ValueError
         except (KeyError, TypeError, ValueError):
-            return self.reply(400, {"error": "Choose a shorter selection or check the provider."})
+            return self.reject("Invalid JSON or missing provider or prompt.")
+        if provider not in (*COMMANDS, "ollama"):
+            return self.reject("Unknown provider. Choose Claude, Codex or Ollama.")
+        if not isinstance(prompt, str) or not prompt.strip():
+            return self.reject("Empty prompt. Select some code.")
+        if len(prompt) > 24000:
+            return self.reject(f"Prompt has {len(prompt)} characters. Limit is 24000. Refresh codeLabs and retry.", 413)
         try:
             text = summarize(provider, prompt)
             if not text:

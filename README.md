@@ -6,6 +6,16 @@ Edit a step to add a figure, explanation, equation (x_i, x^{2}), workflow node o
 
 Use left/right to navigate. Share only the Audience window to keep notes private. Scripts are displayed without execution. Browser storage is local and limited. Check the save indicator after applying changes. Export HTML saves one editable presentation with all source lines and figures but omits notes. Reopened exports are session-only. Review all content before sharing.
 
+## Script to slides
+
+Use the Ubuntu launcher below. Upload a script and choose **Create slides** for the entire file. To narrow the scope, enter From and To, click two line numbers, highlight text, or choose Current step. The estimate shows the provider, range and number of requests before generation. The default is Claude. Check the selected provider before sending lab material.
+
+Each section is summarized in order. The final request combines section summaries into an opening, limitations and takeaways. The generated project contains a copy of only the selected source with line numbering starting at 1. Its steps include bullet points, speaker notes and equations when supported by the code. Review the draft before presenting. No code is executed. The app cannot verify numerical results or guarantee accurate AI output.
+
+Choose **Ask / Compare** to ask a question or get bullets with an empty question. Check additional providers only when approved to share the same selection with each of them. Follow-ups use the same source and each provider's own recent turns. Review as slide lets you edit an answer before applying it. Conversation history is temporary and excluded from HTML exports.
+
+Large files use multiple calls and can consume significant plan allowance. Stop prevents further calls, although a request already sent may finish. Retry continues at the failed section while the dialog is open. A local model's context window may limit long answers. The hosted static page has no direct access to the local CLI tools.
+
 ## Quick install for Ubuntu and WSL
 
 With Git installed, run as a normal user in Ubuntu. This downloads and runs the official Claude Code, Codex and Ollama installers for missing tools. Review setup.sh first if required by your organization. System dependencies and Ollama may prompt for sudo.

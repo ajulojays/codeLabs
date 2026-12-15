@@ -919,8 +919,9 @@ $('code').addEventListener('click',e=>{
  }
 },true)
 $('summaryBtn').onclick=()=>{
- const s=deck.steps[i]
- let a=anchor?Math.min(anchor,extent):s.a,b=anchor?Math.max(anchor,extent):s.b
+ const range=bounds()
+ if(!range)return alert('Check line numbers.')
+ let {a,b}=range
  const sel=getSelection()
  if(!anchor&&!sel.isCollapsed&&$('code').contains(sel.anchorNode)&&$('code').contains(sel.focusNode)){
  const r=sel.getRangeAt(0)
@@ -939,9 +940,45 @@ function review(a,b,editing){
  $('lo').value=a;$('hi').value=b
  $('lo').disabled=$('hi').disabled=editing
  $('answer').value=''
- $('provider').value='claude'
+ $('provider').value=$('engine').value
  refreshPreview()
  aiPanel.showModal()
+}
+// Bound requests independently of script length, including single long lines.
+function summaryParts(prompt){
+ if(prompt.length<=20000)return [prompt]
+ const parts=[]
+ let rest=prompt.slice(prompt.indexOf('\n\n')+2)
+ while(rest.length>11000){
+  let end=rest.lastIndexOf('\n',10999)+1
+  if(end<5500)end=11000
+  if(/[\uD800-\uDBFF]/.test(rest[end-1]))end--
+  parts.push(rest.slice(0,end))
+  rest=rest.slice(end)
+ }
+ if(rest)parts.push(rest)
+ return parts
+}
+async function summarizeSelection(provider,prompt,signal){
+ let pieces=summaryParts(prompt)
+ if(pieces.length===1)return requestAI(provider,prompt,signal)
+ let round=0
+ while(true){
+  const results=[]
+  for(const piece of pieces){
+   $('notice').textContent=(round?'Combining summaries':'Reading sections')+' · '+(results.length+1)+' / '+pieces.length
+   const instruction=round?
+    'Combine these ordered summaries into 2–3 concise presentation sentences. Preserve important assumptions and uncertainties.':
+    'Explain this part of a longer script. Summarize purpose, inputs, transformations, outputs and assumptions in at most 150 words.'
+   results.push(await requestAI(provider,instruction+'\n\n'+piece,signal))
+  }
+  if(results.length===1)return results[0]
+  pieces=[]
+  for(let n=0;n<results.length;n+=5){
+   pieces.push(results.slice(n,n+5).map(x=>x.slice(0,2800)).join('\n\n'))
+  }
+  round++
+ }
 }
 function refreshPreview(){
  const a=+$('lo').value,b=+$('hi').value
@@ -951,6 +988,8 @@ function refreshPreview(){
  $('answer').value=''
  $('generate').disabled=!ready||!valid||!code.trim()
  $('notice').textContent=!valid?'Check line numbers.':!ready?'Copy the prompt and paste back a summary, or run python3 launch.py on Ubuntu for direct generation.':$('provider').value==='ollama'?'Uses the local Ollama service.':'Uses your signed-in CLI. Review the excerpt before sending it to the selected cloud provider.'
+ const count=summaryParts($('excerpt').value).length
+ if(ready&&count>1)$('notice').textContent+=' '+count+' sections plus synthesis. Multiple requests use more allowance.'
 }
 for(const id of ['lo','hi','provider'])$(id).oninput=refreshPreview
 $('copyPrompt').onclick=async()=>{try{await navigator.clipboard.writeText($('excerpt').value);$('notice').textContent='Prompt copied.'}catch{$('excerpt').select()}}
@@ -958,16 +997,18 @@ $('generate').onclick=async()=>{
  const prompt=$('excerpt').value,provider=$('provider').value
  const controls=aiPanel.querySelectorAll('input,select,button, #answer')
  const states=[...controls].map(c=>c.disabled)
- controls.forEach(c=>c.disabled=true);aiPanel.oncancel=e=>e.preventDefault()
+ const controller=new AbortController()
+ const cancel=aiPanel.querySelector('button')
+ controls.forEach(c=>c.disabled=true)
+ cancel.disabled=false
+ cancel.textContent='Stop'
+ aiPanel.onclose=()=>controller.abort()
  $('notice').textContent='Generating with '+provider+'…'
  try{
- const r=await fetch('/api/summary',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,provider})})
- const data=await r.json()
- if(!r.ok)throw Error(data.error)
- $('answer').value=data.text
+ $('answer').value=await summarizeSelection(provider,prompt,controller.signal)
  $('notice').textContent='Review the draft before applying.'
  }catch(e){$('notice').textContent=e.message}
- finally{controls.forEach((c,k)=>c.disabled=states[k]);aiPanel.oncancel=null}
+ finally{controls.forEach((c,k)=>c.disabled=states[k]);cancel.textContent='Cancel';aiPanel.onclose=null}
 }
 $('accept').onclick=()=>{
  let text=$('answer').value.trim(),a=+$('lo').value,b=+$('hi').value

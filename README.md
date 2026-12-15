@@ -6,6 +6,14 @@ Edit a step to add a figure, explanation, equation (x_i, x^{2}), workflow node o
 
 Use left/right to navigate. Share only the Audience window to keep notes private. Scripts are displayed without execution. Browser storage is local and limited. Check the save indicator after applying changes. Export HTML saves one editable presentation with all source lines and figures but omits notes. Reopened exports are session-only. Review all content before sharing.
 
+## Four-section code walkthrough
+
+Run the local launcher, upload a script, choose Entire script or a line range, then click **Summarize · 4 sections**. Edit the prompt before generating. The prompt is saved locally for future walkthroughs. Reset prompt restores the default. Each section receives your instructions separately, including during synthesis of long sections.
+
+The suggested split favors headings, function definitions and blank lines near quarter points. Check the three start lines before generating, especially around multiline expressions. Changing ranges rebuilds the draft fields. Fewer than four nonblank lines give one explanation.
+
+Choose **Generate 4 sections**, edit the titles and explanations, then **Open four-section presentation**. The original project remains available. Long sections may use multiple calls. Use the full script to retain original line numbering. For an individual slide use One explanation.
+
 ## Script to slides
 
 Use the Ubuntu launcher below. Upload a script and choose **Create slides** for the entire file. To narrow the scope, enter From and To, click two line numbers, highlight text, or choose Current step. The estimate shows the provider, range and number of requests before generation. The default is Claude. Check the selected provider before sending lab material.

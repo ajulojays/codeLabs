@@ -6,9 +6,23 @@ Edit a step to add a figure, explanation, equation (x_i, x^{2}), workflow node o
 
 Use left/right to navigate. Share only the Audience window to keep notes private. Scripts are displayed without execution. Browser storage is local and limited. Check the save indicator after applying changes. Export HTML saves one editable presentation with all source lines and figures but omits notes. Reopened exports are session-only. Review all content before sharing.
 
-## Four-section code walkthrough
+## Technical walkthrough (recommended)
 
-Run the local launcher, upload a script, choose Entire script or a line range, then click **Summarize · 4 sections**. Edit the prompt before generating. The prompt is saved locally for future walkthroughs. Reset prompt restores the default. Each section receives your instructions separately, including during synthesis of long sections.
+The existing viewer is now review-first. Direct summaries and slide generation remain available under **AI tools**, but are not required.
+
+1. Upload your original script. Select **Technical walkthrough** and choose the explanation depth: Technical (default), Expert methods review, or Accessible.
+2. Copy the agent instructions. Give them to Claude Code or Codex with access to the original source file. The agent should read the whole script, create 4–6 coherent sections, and save the requested annotation JSON. No provider request or script execution occurs in this dialog.
+3. Import the annotation JSON with the original script open. codeLabs verifies the filename, normalized source fingerprint, line count, and consecutive original line ranges. The original project stays unchanged; the new review project has its own annotations.
+4. Scroll the source to follow its explanation, or select a section using Outline, Previous and Next. Approve each section after reading it; **Edit explanation** lets you revise the draft. Edits to a reviewed title, range or explanation invalidate approval.
+5. Explanations, approvals and the current review section are stored in the same browser. To retain a portable copy, use **Export HTML**; the exported file includes the script and technical explanations with approval states, excluding private speaker notes. To edit the source itself, upload the changed script again and regenerate annotations.
+
+The agent instructions request technical explanations of exact operations, inputs and outputs, model definitions, exposure timing, eligibility, thresholds, effect measures and relevant assumptions when applicable. All sections use original 1-based line numbers. The app validates structure and source identity, not scientific correctness: review the content yourself. Keep lab material private and use only approved agents/accounts.
+
+For the browser smoke test, install Playwright and its Chromium browser, then run `python tests/test_walkthrough.py` from the repository. Stop other codeLabs servers on port 8080 first.
+
+## Four-section code walkthrough (legacy AI tools)
+
+Run the local launcher, upload a script, choose Entire script or a line range, then enable **AI tools** and click **Legacy summary**. Edit the prompt before generating. The prompt is saved locally for future walkthroughs. Reset prompt restores the default. Each section receives your instructions separately, including during synthesis of long sections.
 
 The suggested split favors headings, function definitions and blank lines near quarter points. Check the three start lines before generating, especially around multiline expressions. Changing ranges rebuilds the draft fields. Fewer than four nonblank lines give one explanation.
 
@@ -50,7 +64,7 @@ git pull --ff-only && bash setup.sh
 
 Run `python3 launch.py` from this directory and open http://localhost:8080. Stop any previous server on port 8080 first. Use a trusted single-user machine. The launcher binds to loopback and serves only this interface and its summary endpoints.
 
-Click the first and last line numbers, or highlight code normally. Choose Summarize, review the range and prompt, then Generate summary. Edit and apply the answer. A matching range replaces the explanation. A new range adds a presentation step. Without the launcher use Copy prompt, then paste the result back.
+Click the first and last line numbers, or highlight code normally. Enable AI tools and choose Legacy summary, review the range and prompt, then Generate explanation. Edit and apply the answer. A matching range replaces the explanation. A new range adds a presentation step. Without the launcher use Copy prompt, then paste the result back.
 
 Providers reset to Claude for each request. Switching is manual. No provider retries through another service.
 

@@ -1,0 +1,34 @@
+const assert = require("node:assert/strict");
+const vm = require("node:vm");
+const fs = require("node:fs");
+const path = require("node:path");
+const { webcrypto } = require("node:crypto");
+const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+const script = html.slice(html.lastIndexOf("<script>")+8, html.lastIndexOf("</script>"));
+new vm.Script(script); // syntax-check entire inline app
+const start = script.indexOf("const depthInstruction=");
+const end = script.indexOf("async function prepareBrief()", start);
+assert(start >= 0 && end > start);
+const sandbox = { crypto: webcrypto, TextEncoder };
+vm.createContext(sandbox);
+vm.runInContext(script.slice(start,end), sandbox);
+(async () => {
+  const code = "a <- 1\nb <- 2\nc <- 3\nd <- 4\n";
+  const sha = await sandbox.sourceDigest(code);
+  const meta = { file: "synthetic.R", sha, n: 5 };
+  const brief = sandbox.buildBrief(meta,"expert");
+  assert.match(brief,/expert methods-review/);
+  assert.match(brief,/model formula\/link\/offset/);
+  assert(brief.includes(sha));
+  const example = JSON.parse(brief.split("\n").find(row => row.startsWith('{"schema":')));
+  assert.equal(example.source.line_count,5);
+  assert.equal(example.sections[0].explanation,"Purpose: ...\n\nImplementation: ...");
+  const valid = [1,2,3,4].map((a) => ({a,b:a===4?5:a,title:"Stage",text:"Purpose: test"}));
+  sandbox.validateRanges(valid,5,code);
+  assert.throws(() => sandbox.validateRanges(valid.slice(1),5,code), /4–6/);
+  assert.throws(() => sandbox.validateRanges(valid.map((s,i)=>i===2?{...s,a:4}:s),5,code), /consecutive/);
+  assert.throws(() => sandbox.validateRanges(valid.map((s,i)=>i===3?{...s,b:4}:s),5,code), /entire/);
+  assert.throws(() => sandbox.validateRanges(valid.map((s,i)=>i===0?{...s,text:""}:s),5,code), /title and technical/);
+  assert.notEqual(await sandbox.sourceDigest(code+"# modified"),sha);
+  console.log("PASS: full script syntax, depth brief, valid JSON example, SHA-256 and line coverage validation");
+})().catch(err=>{console.error(err);process.exitCode=1});

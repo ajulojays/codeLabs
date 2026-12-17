@@ -441,6 +441,22 @@ details{padding:12px 4vw;background:#191f2d}summary{cursor:pointer}
 nav .approved:after{background:#398775}nav .current.approved:after{background:var(--mint)}
 .show #reviewBar{display:none}
 @media(min-width:801px){body:not(.show) main{height:calc(100dvh - 220px);min-height:380px;padding:2vh 0}body:not(.show):has(#lab:not([hidden])) main{height:calc(100dvh - 305px)}article{flex:1;min-height:0}}
+
+/* Current section is teal; specific source quotations have a gold accent. */
+.line.active.cited{background:#3b3427;border-left-color:#ffcb78;color:#fff4d8}
+.line.active.cited .num{color:#ffcb78}
+#followControl{display:flex;align-items:center;gap:5px;font:12px system-ui,sans-serif;color:var(--muted);margin:0;white-space:nowrap}
+#followControl input{width:auto;margin:0;accent-color:var(--mint)}
+#quotes{display:grid;gap:8px;margin:16px 0}
+#quotes:empty{display:none}
+.codeQuote{border:1px solid #3e3b31;background:#10151f;border-radius:8px;overflow:hidden;min-width:0}
+.quoteHeader{display:flex;align-items:center;gap:8px;padding:6px 10px;font:12px system-ui,sans-serif;color:#ffcb78;background:#211e19}
+.quoteHeader .quoteLabel{color:var(--muted);overflow-wrap:anywhere}
+.quoteHeader button{font-size:11px;padding:4px 8px;margin-left:auto;white-space:nowrap}
+.quoteCode{font:clamp(11px,0.95vw,15px)/1.5 Consolas,monospace;padding:8px 10px;margin:0;width:100%;min-width:0;max-width:100%;overflow-x:auto;white-space:pre;color:#e1e6ee}
+.quoteNumber{display:inline-block;min-width:4ch;margin-right:10px;color:#a6aaae;user-select:none}
+.show #followControl{display:none}
+@media(max-width:800px){#followControl{font-size:11px}.quoteCode{font-size:12px}}
 </style>
 <body>
 <header><svg width="31" height="34" viewBox="0 0 32 34" fill="none" stroke="#63e7c0" stroke-width="2.6" stroke-linejoin="round"><path d="M9 3h14M12 3v10L3 27q-2 4 4 4h18q6 0 4-4l-9-14V3M8 20q4-3 8 0t8 0"/><circle cx="14" cy="25" r="1"/></svg><b class="logo">code<em>Labs</em></b>
@@ -472,7 +488,7 @@ nav .approved:after{background:#398775}nav .current.approved:after{background:va
 </dialog>
 <main><div class="row"><h1 id="title"></h1><button class="push" id="outline" data-icon="list">Outline</button></div>
 <div class="grid"><section><div class="bar"><em>&lt;/&gt;</em><span id="file"></span><button class="push" id="minus" aria-label="Smaller code">A−</button><button id="plus" aria-label="Larger code">A+</button><button id="copy" data-icon="copy" aria-label="Copy script"></button></div><div id="selection"><button id="selectLines" title="Click the first and last line numbers">Select lines</button><button class="push" id="summaryBtn" hidden>Legacy summary</button></div><div id="source"><pre id="code"></pre></div></section>
-<section><div class="bar"><span data-icon="book"></span>Explanation <em id="range" class="push"></em></div><div id="reviewBar" hidden><span id="reviewState" role="status"></span><button id="approve" class="primary">Approve section</button><button id="editSection">Edit explanation</button><label><input id="follow" type="checkbox" checked> Follow scroll</label></div><article aria-live="polite"><small id="counter"></small><h2 id="heading"></h2><div id="desc"></div><div id="formula"></div><div id="flow"></div><div id="visual"></div></article></section></div></main>
+<section><div class="bar"><span data-icon="book"></span>Explanation <em id="range" class="push"></em><label id="followControl" title="Change the explanation as you scroll the script"><input id="follow" type="checkbox" checked> Follow scroll</label></div><div id="reviewBar" hidden><span id="reviewState" role="status"></span><button id="approve" class="primary">Approve section</button><button id="editSection">Edit explanation</button></div><article aria-live="polite"><small id="counter"></small><h2 id="heading"></h2><div id="quotes" aria-label="Quoted source code"></div><div id="desc"></div><div id="formula"></div><div id="flow"></div><div id="visual"></div></article></section></div></main>
 <details id="notesPanel"><summary>Speaker notes</summary><div id="speaker"></div></details><footer><button id="prev" data-icon="left" aria-label="Previous step"><span class="wide">Previous</span></button><nav></nav><span id="count"></span><button id="next" class="primary">Next <span data-icon="right"></span></button><button id="leave">Exit</button></footer>
 <dialog id="walkDialog">
 <div class="row"><h2>Technical walkthrough</h2><button class="push" id="walkClose">Close</button></div>
@@ -503,7 +519,7 @@ nav .approved:after{background:#398775}nav .current.approved:after{background:va
 <div class="grid edit"><div><label>Presentation title<input id="name"></label><label>Source filename<input id="filename"></label><label>Import text script · starts a new outline<input type="file" id="upload"></label><textarea id="script" aria-label="Source code" spellcheck="false"></textarea><button id="use">Use selected lines</button></div>
 <div><div class="row"><select id="steps" aria-label="Step"></select><button id="add">+ Step</button><button id="del">Delete</button></div>
 <div class="row"><label>First line<input type="number" min="1" id="start"></label><label>Last line<input type="number" min="1" id="end"></label></div>
-<label>Step title<input id="topic"></label><label>Explanation<textarea id="body" rows="7"></textarea></label><button id="ai">Summarize lines</button><textarea hidden readonly id="promptText" rows="5"></textarea>
+<label>Step title<input id="topic"></label><label>Explanation<textarea id="body" rows="7"></textarea></label><label>Quoted line ranges (optional; 1–6 lines each)<input id="quoteRanges" placeholder="e.g. 270–272, 295–299"></label><button id="ai">Summarize lines</button><textarea hidden readonly id="promptText" rows="5"></textarea>
 <label>Equation · use x_i or x^{2}<input id="math"></label><label>Workflow node · click to navigate<input id="node"></label><label>Private speaker notes<textarea id="notes" rows="3"></textarea></label><label>Figure (PNG or JPEG)<input type="file" id="picture" accept="image/png,image/jpeg"></label><button id="clear">Remove figure</button></div></div>
 <p id="status"></p>HTML exports include the active script and figures. Speaker notes are omitted.</dialog>
 <script type="application/json" id="data">{
@@ -632,6 +648,7 @@ function go(k, scrollSource=true) {
     n = deck.steps.length;
   $("heading").textContent = s.title;
   renderExplanation(s);
+  const refs=renderQuotes(s);
   $("range").textContent =
     s.a === s.b ? "Line " + s.a : "Lines " + s.a + "–" + s.b;
   $("counter").textContent =
@@ -657,15 +674,10 @@ function go(k, scrollSource=true) {
     );
   document
     .querySelectorAll(".line")
-    .forEach((el, l) => el.classList.toggle("active", l >= s.a - 1 && l < s.b));
-  let box = $("source"),
-    line = $("code").children[s.a - 1];
-  if(scrollSource){
-    box.scrollTop = Math.max(0, (s.a - 1) * line.offsetHeight - box.clientHeight * 0.24);
-    programmaticScroll=box.scrollTop;
-  }
+    .forEach((el, l) => {el.classList.toggle("active", l >= s.a - 1 && l < s.b);el.classList.toggle("cited",refs.some(r=>r.a<=l+1&&r.b>=l+1))});
+  if(scrollSource)scrollToLine(s.a);
   updateReview();
-  if(deck.technical && deck.currentStep!==i){deck.currentStep=i;persist()}
+  if((deck.technical||deck.followSlides) && deck.currentStep!==i){deck.currentStep=i;persist()}
 extras(s);
 }
 $("next").onclick = () => go((i + 1) % deck.steps.length);
@@ -732,6 +744,7 @@ function loadStep(k) {
   );
   $("steps").value = k;
   for (let id in fields) $(id).value = draft.steps[k][fields[id]]??"";
+  $("quoteRanges").value=draft.steps[k]._quoteDraft??(draft.steps[k].codeRefs||[]).map(r=>r.a===r.b?String(r.a):r.a+"-"+r.b).join(", ");
   $("picture").value = "";
   $("del").disabled = draft.steps.length === 1;
   $("clear").disabled = !(draft.steps[k].img || draft.steps[k].chart);
@@ -743,6 +756,7 @@ for (let id in fields)
     if (id === "topic")
       $("steps").options[j].text = j + 1 + " · " + $(id).value;
   };
+$("quoteRanges").oninput=()=>{draft.steps[j]._quoteDraft=$("quoteRanges").value};
 $("edit").onclick = () => {
   draft = structuredClone(deck);
   $("script").value = deck.code;
@@ -827,11 +841,23 @@ $("apply").onclick = () => {
       ".";
     return;
   }
+  // Validate user-entered quotation ranges before applying the draft.
+  for(const [k,step] of draft.steps.entries()){
+    if(step._quoteDraft===undefined)continue
+    try{
+      step.codeRefs=parseQuoteRanges(step._quoteDraft,step.a,step.b,step.codeRefs);
+    }catch(e){loadStep(k);$("status").textContent=e.message;return}
+  }
+  draft.steps.forEach(s=>delete s._quoteDraft);
   if(draft.technical){
     try{validateRanges(draft.steps,draft.code.split("\n").length,draft.code)}catch(e){$("status").textContent=e.message;return}
-    draft.steps.forEach(s=>{s.approved=deck.steps.some(old=>old.approved&&old.a===s.a&&old.b===s.b&&old.title===s.title&&old.text===s.text)})
+    draft.steps.forEach(s=>{s.approved=deck.steps.some(old=>old.approved&&old.a===s.a&&old.b===s.b&&old.title===s.title&&old.text===s.text&&JSON.stringify(old.codeRefs||[])===JSON.stringify(s.codeRefs||[]))})
   }
-  if (draft.code !== deck.code) draft.steps.forEach((s) => delete s.chart);
+  if(draft.followSlides){
+    try{validateRanges(draft.steps,draft.code.split("\n").length,draft.code,12)}catch(e){$("status").textContent=e.message;return}
+  }
+  if(draft.code!==deck.code)draft.steps.forEach(s=>{delete s.chart;delete s.codeRefs});
+  else draft.steps.forEach(s=>{if(s.codeRefs)s.codeRefs=validStoredRefs(s.codeRefs,s.a,s.b)});
   deck = draft;
   i = j;
   $("editor").close();
@@ -854,6 +880,7 @@ $("save").onclick = () => {
     "steps",
     "heading",
     "desc",
+    "quotes",
     "title",
     "file",
   ])
@@ -1159,7 +1186,7 @@ function sync(){
  if(!audience||audience.closed)return
  const d=audience.document
  d.body.replaceChildren(document.querySelector('main').cloneNode(true))
- d.querySelectorAll('button,#selection,#reviewBar').forEach(b=>b.remove())
+ d.querySelectorAll('button,#selection,#reviewBar,#followControl').forEach(b=>b.remove())
  d.querySelectorAll('.picked').forEach(l=>l.classList.remove('picked'));d.querySelector('#source').scrollTop=$('source').scrollTop
 }
 function extras(s){
@@ -1298,23 +1325,24 @@ function parseObject(text){
 function slide(item,block){
  if(typeof item?.title!=='string'||!item.title.trim()||!Array.isArray(item.bullets)||!item.bullets.length||!item.bullets.every(x=>typeof x==='string'&&x.trim()))throw Error('Incomplete slide. Retry this section.')
  const valid=Number.isInteger(item.a)&&Number.isInteger(item.b)&&item.a>=block.a&&item.b<=block.b&&item.a<=item.b
- return {title:item.title.slice(0,120),text:item.bullets.slice(0,5).map(x=>'• '+x).join('\n'),a:valid?item.a:block.a,b:valid?item.b:block.b,notes:typeof item.notes==='string'?item.notes:'',math:typeof item.math==='string'?item.math:''}
+ if(!valid)throw Error('Slide line range is outside the selected source.')
+ return {title:item.title.slice(0,120),text:item.bullets.slice(0,5).map(x=>'• '+x).join('\n'),a:item.a,b:item.b,notes:typeof item.notes==='string'?item.notes:'',math:typeof item.math==='string'?item.math:'',codeRefs:agentCodeRefs(item.code_refs,item.a,item.b)}
 }
-const format='Each slide is {"title":"specific short heading","a":first_line_number,"b":last_line_number,"bullets":["point","point"],"notes":"speaker guidance","math":"equation or empty string"}. Use 2–4 concise slide points, accurate line numbers and Unicode math with x_i and x^{2}. Include equations only for mathematics supported by the code. Return strict JSON only. '
+const format='Each slide is {"title":"specific short heading","a":first_line_number,"b":last_line_number,"bullets":["point","point"],"notes":"speaker guidance","math":"equation or empty string","code_refs":[{"start_line":12,"end_line":14,"label":"Specific operation"}]}. Select 1–3 exact short code ranges (each 1–6 lines inside the slide range) directly supporting its explanation. Use 2–4 concise slide points, accurate line numbers and Unicode math with x_i and x^{2}. Include equations only for mathematics supported by the code. Return strict JSON only. '
 async function createDeck(){
  const job=pending,signal=startTask()
  $('retry').hidden=true
  try{
   $('progress').textContent=names[job.provider]+' · Reading all selected lines in one session…'
-  const raw=await requestWholeSource(job.provider,format+'Read ALL numbered source before drafting. Generate one coherent technical scientific presentation (4–12 slides as appropriate), covering the purpose, implementation, data/model definitions, assumptions, outputs, and interpretation. Include an opening and final takeaways within the same response. Do not invent results. Preserve original line numbers for each slide. Schema {"slides":[slide,...]}.',job.source,job.range.a,signal)
+  const raw=await requestWholeSource(job.provider,format+'Read ALL numbered source before drafting. Generate one coherent technical scientific presentation (4–12 slides as appropriate; fewer only if fewer than four nonblank lines), covering the purpose, implementation, data/model definitions, assumptions, outputs, and interpretation. The slide ranges must be consecutive, non-overlapping and cover every supplied line, including blank lines, using the 1-based numbers shown. Integrate opening and takeaways into actual code sections rather than overlapping standalone slides. Cite exact line ranges for key claims. Do not invent results. Schema {"slides":[slide,...]}.',job.source,1,signal)
   const result=parseObject(raw)
   if(!Array.isArray(result.slides)||!result.slides.length||result.slides.length>12)throw Error('Unexpected slide count. Retry the full session if needed.')
-  const steps=result.slides.map(x=>slide(x,job.range))
+  const steps=result.slides.map(x=>slide(x,{a:1,b:job.source.split('\n').length}))
+  validateRanges(steps,job.source.split('\n').length,job.source,12)
   signal.throwIfAborted()
   if(deck!==job.deck)throw Error('The open script changed. Start a new session.')
-  for(const step of steps){step.a-=job.range.a-1;step.b-=job.range.a-1}
   const label=' · Slides '+job.range.a+'–'+job.range.b
-  projects.push({file:deck.file+label,title:steps[0].title,code:job.source,steps})
+  projects.push({file:deck.file+label,title:steps[0].title,code:job.source,steps,followSlides:true,currentStep:0})
   $('work').close();openProject(projects.length-1)
  }catch(err){
   if(!signal.aborted){$('progress').textContent=err.message+' Original project unchanged.';$('retry').textContent='Retry full session';$('retry').hidden=false}
@@ -1378,7 +1406,7 @@ $('send').onclick=async()=>{
 }
 
 // Technical review sends the complete source in one isolated agent session, or imports manual annotations.
-let programmaticScroll=null,scrollFrame=0,walkSnapshot=null,walkRequest=null
+let lastVerticalScroll=0,scrollFrame=0,walkSnapshot=null,walkRequest=null
 const depthInstruction={
  technical:'Use a technical research-presentation level. Explain exact operations, statistical terminology and what the analyst can infer. Define specialized terms briefly, without losing implementation detail.',
  expert:'Use an expert methods-review level. Include exact definitions, mathematical assumptions, model formula/link/offset, temporal ordering, edge cases and the inferential limits supported by the source. Prioritize implementation, not a generic critique.',
@@ -1389,9 +1417,9 @@ async function sourceDigest(code){
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code))
  return [...new Uint8Array(bytes)].map(n=>n.toString(16).padStart(2,'0')).join('')
 }
-function validateRanges(steps,n,code){
+function validateRanges(steps,n,code,maxSections=6){
  const lines=code.split('\n'),minimum=Math.min(4,lines.filter(x=>x.trim()).length)
- if(!Array.isArray(steps)||!steps.length||steps.length<minimum||steps.length>6)throw Error('Provide 4–6 coherent sections (fewer only for very short scripts).')
+ if(!Array.isArray(steps)||!steps.length||steps.length<minimum||steps.length>maxSections)throw Error('Provide 4–'+maxSections+' coherent sections (fewer only for very short scripts).')
  let expected=1
  for(const s of steps){
   if(!Number.isInteger(s.a)||!Number.isInteger(s.b)||s.a!==expected||s.b<s.a||s.b>n)throw Error('Sections must be consecutive, non-overlapping and use exact original line numbers.')
@@ -1411,9 +1439,9 @@ Purpose: what question this stage solves and its inputs.
 Implementation: walk through key code expressions in execution order; cite exact line ranges, variable names, joins, filters, thresholds, units, grouping, and transformations.
 Model or definitions: give precise outcome, observation unit, eligibility, time window or time origin, formula/link/offset, exposure calculation, covariates/adjustment, reference and effect interpretation wherever the code defines them. Explain the mathematical or algorithmic logic, including why it is used. For non-model sections, explain the corresponding algorithm/definitions instead.
 Output and interpretation: derived objects or files, what their values mean, how they feed the next stage, and any important implementation caveat (e.g. detection vs biological acquisition) explicitly supported by the code. Distinguish assumptions, comments, and computed results.
-Use specific, technically fluent explanations, not broad abstract-style summaries or generic criticisms. Never imply a result was observed unless it is actually present in the file.
+For each section, code_refs must select 1–3 exact short code ranges (1–6 lines each) inside the section that directly support the explanation. Prefer model formulas, eligibility rules, transformations or key output expressions. Include a brief label for each range. Do not copy code into the JSON; the viewer will quote it verbatim from the original source. Use specific, technically fluent explanations, not broad abstract-style summaries or generic criticisms. Never imply a result was observed unless it is actually present in the file.
 ${direct?"Return ONLY valid JSON in your response. Do not save a file.":"Save only valid UTF-8 JSON as "+JSON.stringify(snapshot.file+".annotations.json")+"."} No markdown fences. Required shape:
-{"schema":"codelabs.annotations.v1","source":${meta},"sections":[{"start_line":1,"end_line":123,"title":"Specific stage title","explanation":"Purpose: ...\\n\\nImplementation: ..."}]}
+{"schema":"codelabs.annotations.v1","source":${meta},"sections":[{"start_line":1,"end_line":123,"title":"Specific stage title","explanation":"Purpose: ...\\n\\nImplementation: ...","code_refs":[{"start_line":12,"end_line":14,"label":"Key operation"}]}]}
 The example end_line is illustrative. Use actual ranges, and the exact source metadata above (SHA-256 of the UTF-8 text with LF line endings, without a leading BOM). If the source has changed, stop and request new instructions.`
 }
 function refreshWalkControls(){
@@ -1443,7 +1471,7 @@ function applyAnnotations(data,snapshot){
  if(!snapshot||deck!==snapshot.deck)throw Error('Open Technical walkthrough again for this source.')
  if(data?.schema!=='codelabs.annotations.v1'||data.source?.name!==snapshot.file||data.source?.sha256!==snapshot.sha||data.source?.line_count!==snapshot.n)throw Error('These annotations do not match the open script. Check its filename, source fingerprint and line count.')
  if(!Array.isArray(data.sections))throw Error('No sections array found.')
- const steps=data.sections.map(s=>({a:s.start_line,b:s.end_line,title:s.title,text:s.explanation,approved:false}))
+ const steps=data.sections.map(s=>({a:s.start_line,b:s.end_line,title:s.title,text:s.explanation,approved:false,codeRefs:agentCodeRefs(s.code_refs,s.start_line,s.end_line)}))
  validateRanges(steps,snapshot.n,deck.code)
  // Keep the original source and previous reviews.
  projects.push({file:deck.file,title:deck.file+' · Technical walkthrough',code:deck.code,steps,technical:true,currentStep:0})
@@ -1497,6 +1525,78 @@ $('runWalk').onclick=async()=>{
   if(walkRequest===controller){walkRequest=null;refreshWalkControls()}
  }
 }
+function validStoredRefs(raw,a,b){
+ if(!Array.isArray(raw))return []
+ const refs=[]
+ for(const r of raw){
+  if(!r||!Number.isInteger(r.a)||!Number.isInteger(r.b)||r.a<a||r.b>b||r.b<r.a||r.b-r.a>=6)continue
+  if(refs.some(q=>q.a===r.a&&q.b===r.b))continue
+  refs.push({a:r.a,b:r.b,label:typeof r.label==='string'?r.label.trim().slice(0,100):''})
+  if(refs.length===3)break
+ }
+ return refs
+}
+function parseQuoteRanges(value,a,b,existing=[]){
+ if(!value.trim())return []
+ const parts=value.split(',').map(x=>x.trim())
+ if(parts.length>3)throw Error('Choose at most three quoted line ranges.')
+ const refs=parts.map(part=>{
+  const m=part.match(/^(\d+)(?:\s*[-–—]\s*(\d+))?$/)
+  if(!m)throw Error('Enter quoted ranges separated by commas, e.g. 270–272, 295.')
+  const start=Number(m[1]),end=Number(m[2]||m[1])
+  const previous=(existing||[]).find(r=>r.a===start&&r.b===end)
+  return {a:start,b:end,label:previous?.label||'Manually selected'}
+ })
+ const valid=validStoredRefs(refs,a,b)
+ if(valid.length!==refs.length)throw Error('Each quoted range must be unique, 1–6 lines, and within this section.')
+ return valid
+}
+function agentCodeRefs(raw,a,b){
+ return validStoredRefs(Array.isArray(raw)?raw.map(r=>({a:r?.start_line,b:r?.end_line,label:r?.label})):[],a,b)
+}
+function sourceRefs(step,lines){
+ const refs=validStoredRefs(step.codeRefs,step.a,step.b)
+ if(refs.length)return refs
+ // Backward compatible: line citations in the explanation, or an explicit automatic excerpt.
+ const mentioned=[]
+ for(const m of (step.text||'').matchAll(/\b(?:lines?|L)\s*(\d+)(?:\s*[-–—]\s*(?:L\s*)?(\d+))?/gi)){
+  const a=Number(m[1]),b=Number(m[2]||m[1])
+  if(a<step.a||b>step.b||b<a)continue
+  mentioned.push({a,b:Math.min(b,a+5),label:'Referenced in explanation'})
+ }
+ const actual=validStoredRefs(mentioned,step.a,step.b)
+ if(actual.length)return actual
+ const begin=lines.findIndex((x,k)=>k>=step.a-1&&k<step.b&&x.trim())+1
+ return begin?[{a:begin,b:Math.min(step.b,begin+2),label:'Section excerpt (automatic)'}]:[]
+}
+function scrollToLine(n){
+ if(scrollFrame){cancelAnimationFrame(scrollFrame);scrollFrame=0}
+ const box=$('source'),line=$('code').children[n-1]
+ if(!line)return
+ // Position the first referenced line just below the top of the source viewport.
+ box.scrollTop=Math.max(0,box.scrollTop+line.getBoundingClientRect().top-box.getBoundingClientRect().top-box.clientHeight*.24)
+ lastVerticalScroll=box.scrollTop
+}
+function renderQuotes(step){
+ const box=$('quotes'),lines=deck.code.split('\n'),refs=sourceRefs(step,lines)
+ box.replaceChildren()
+ for(const r of refs){
+  const card=document.createElement('div'),head=document.createElement('div'),range=document.createElement('strong'),caption=document.createElement('span'),jump=document.createElement('button'),code=document.createElement('pre')
+  card.className='codeQuote';head.className='quoteHeader';caption.className='quoteLabel';code.className='quoteCode'
+  range.textContent=r.a===r.b?'Line '+r.a:'Lines '+r.a+'–'+r.b
+  caption.textContent=r.label
+  jump.textContent='Show in script';jump.setAttribute('aria-label','Show '+range.textContent+' in script')
+  jump.onclick=()=>{scrollToLine(r.a);sync()}
+  head.append(range,caption,jump)
+  for(let n=r.a;n<=r.b;n++){
+   const num=document.createElement('span');num.className='quoteNumber';num.textContent=String(n)
+   code.append(num,lines[n-1]??'')
+   if(n<r.b)code.append('\n')
+  }
+  card.append(head,code);box.append(card)
+ }
+ return refs
+}
 function renderExplanation(s){
  const box=$('desc')
  box.classList.toggle('technical',!!deck.technical);box.replaceChildren()
@@ -1529,24 +1629,32 @@ $('advanced').onclick=()=>{
  const open=$('lab').hidden
  $('lab').hidden=!open;$('summaryBtn').hidden=!open;$('advanced').setAttribute('aria-expanded',String(open))
 }
+function followSource(){
+ if(!$('follow').checked||selectionMode||anchor||document.querySelector('dialog[open]'))return
+ const box=$('source'),rows=$('code').children
+ if(!rows.length)return
+ const y=box.getBoundingClientRect().top+box.clientHeight*.24
+ let lo=0,hi=rows.length-1
+ while(lo<hi){const mid=(lo+hi)>>1;if(rows[mid].getBoundingClientRect().bottom<=y)lo=mid+1;else hi=mid}
+ if(box.scrollHeight-box.clientHeight>0&&box.scrollTop>=box.scrollHeight-box.clientHeight-2)lo=rows.length-1
+ const line=lo+1,current=deck.steps[i]
+ // Older decks may have overlapping or incomplete ranges; keep a manually selected overlapping step.
+ if(current&&current.a<=line&&current.b>=line){syncSourceScroll();return}
+ const k=deck.steps.findIndex(s=>s.a<=line&&s.b>=line)
+ if(k>=0&&k!==i)go(k,false);else syncSourceScroll()
+}
+function syncSourceScroll(){
+ if(audience&&!audience.closed)audience.document.querySelector('#source')?.scrollTo($('source').scrollLeft,$('source').scrollTop)
+}
 $('source').addEventListener('scroll',()=>{
- if(!deck.technical||!$('follow').checked||selectionMode||anchor)return
- if(programmaticScroll!==null&&Math.abs($('source').scrollTop-programmaticScroll)<1){programmaticScroll=null;return}
- programmaticScroll=null
+ const top=$('source').scrollTop
+ if(Math.abs(top-lastVerticalScroll)<1){syncSourceScroll();return}
+ lastVerticalScroll=top
+ if(!$('follow').checked||selectionMode||anchor)return
  if(scrollFrame)return
- scrollFrame=requestAnimationFrame(()=>{
-  scrollFrame=0
-  if(!deck.technical||!$('follow').checked||selectionMode||anchor||document.querySelector('dialog[open]'))return
-  const box=$('source'),rows=$('code').children
-  if(!rows.length)return
-  const y=box.getBoundingClientRect().top+box.clientHeight*.24
-  let lo=0,hi=rows.length-1
-  while(lo<hi){const mid=(lo+hi)>>1;if(rows[mid].getBoundingClientRect().bottom<=y)lo=mid+1;else hi=mid}
-  if(box.scrollHeight-box.clientHeight>0&&box.scrollTop>=box.scrollHeight-box.clientHeight-2)lo=rows.length-1
-  const k=deck.steps.findIndex(s=>s.a<=lo+1&&s.b>=lo+1)
-  if(k>=0&&k!==i)go(k,false)
- })
+ scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;followSource()})
 })
+$('follow').onchange=()=>{if($('follow').checked)followSource()}
 i=Math.min(deck.currentStep||0,deck.steps.length-1)
 persist();build()
 </script></body></html>

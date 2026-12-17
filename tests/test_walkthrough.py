@@ -16,7 +16,8 @@ meta = {"name": name, "sha256": hashlib.sha256(source.encode()).hexdigest(),
         "line_count": len(source.split("\n"))}
 sections = [
     {"start_line": a, "end_line": b, "title": f"Stage {i}",
-     "explanation": f"Purpose: Stage {i} reads synthetic data.\n\nImplementation: Lines {a}–{b} assign values to variables."}
+     "explanation": f"Purpose: Stage {i} reads synthetic data.\n\nImplementation: Lines {a}–{b} assign values to variables.",
+     "code_refs": [{"start_line": a+7, "end_line": a+9, "label": "Assignment"}]}
     for i, (a, b) in enumerate([(1, 40), (41, 80), (81, 120), (121, 161)], 1)
 ]
 annotations = {"schema": "codelabs.annotations.v1", "source": meta, "sections": sections}
@@ -63,12 +64,19 @@ def run():
             upload(page, annotations)
             expect(page.locator("#heading")).to_have_text("Stage 1")
             expect(page.locator("#desc")).to_contain_text("Implementation")
+            expect(page.locator("#quotes")).to_contain_text("Lines 8–10")
+            expect(page.locator("#quotes")).to_contain_text("x7 <- 7")
+            expect(page.locator(".line.active.cited")).to_have_count(3)
+            page.locator("#quotes button").first.click()
+            expect(page.locator("#heading")).to_have_text("Stage 1")
             page.locator("#approve").click()
             expect(page.locator("#reviewState")).to_have_text("Approved · 1/4")
             # Scroll to third section. The explanation follows without jumping back.
             page.locator("#source").evaluate("(el) => el.scrollTop = el.querySelector('.line').offsetHeight * 85")
             expect(page.locator("#heading")).to_have_text("Stage 3")
             expect(page.locator("#range")).to_have_text("Lines 81–120")
+            expect(page.locator("#quotes")).to_contain_text("Lines 88–90")
+            expect(page.locator(".line.active.cited")).to_have_count(3)
             page.reload()
             expect(page.locator("#heading")).to_have_text("Stage 3")
             page.locator("#prev").click()
@@ -76,9 +84,12 @@ def run():
             expect(page.locator("#reviewState")).to_have_text("Approved · 1/4")
             page.locator("#editSection").click()
             page.locator("#body").fill("Purpose: Revised explanation.")
+            page.locator("#quoteRanges").fill("15–16")
             page.locator("#apply").click()
             expect(page.locator("#reviewState")).to_have_text("Awaiting review · 0/4")
             expect(page.locator("#desc")).to_contain_text("Revised explanation")
+            expect(page.locator("#quotes")).to_contain_text("Lines 15–16")
+            expect(page.locator(".line.active.cited")).to_have_count(2)
             page.locator("#approve").click()
             with page.expect_download() as event:
                 page.locator("#save").click()
@@ -87,6 +98,7 @@ def run():
             export.on("pageerror", lambda e: errors.append(str(e)))
             export.goto(Path(path).as_uri())
             expect(export.locator("#desc")).to_contain_text("Revised explanation")
+            expect(export.locator("#quotes")).to_contain_text("Lines 15–16")
             expect(export.locator("#reviewState")).to_have_text("Approved · 1/4")
             # Direct generation automatically applies one whole-source reply.
             requests = []

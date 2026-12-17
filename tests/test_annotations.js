@@ -50,5 +50,58 @@ vm.runInContext(script.slice(start,end), sandbox);
   assert.equal(calls[0].body.start_line,1);
   await assert.rejects(()=>sandbox.requestWholeSource("claude",direct,"x".repeat(300001),1,signal),/single-session limit/);
   assert.equal(calls.length,1);
-  console.log("PASS: full script syntax, single request, direct/agent instructions, JSON example, SHA-256 and line coverage validation");
+  const refStart=script.indexOf("function validStoredRefs(");
+  const refEnd=script.indexOf("function scrollToLine(",refStart);
+  vm.runInContext(script.slice(refStart,refEnd),sandbox);
+  const references=sandbox.agentCodeRefs([
+    {start_line:2,end_line:3,label:"Operation"},
+    {start_line:2,end_line:3,label:"Duplicate"},
+    {start_line:0,end_line:1,label:"Outside section"},
+    {start_line:3,end_line:10,label:"Too long"},
+  ],1,5);
+  assert.deepEqual(JSON.parse(JSON.stringify(references)),[{a:2,b:3,label:"Operation"}]);
+  assert.deepEqual(JSON.parse(JSON.stringify(sandbox.parseQuoteRanges("2–3, 4",1,5,references))),[
+    {a:2,b:3,label:"Operation"},{a:4,b:4,label:"Manually selected"}
+  ]);
+  assert.throws(()=>sandbox.parseQuoteRanges("2–9",1,10),/1–6 lines/);
+  const found=sandbox.sourceRefs({a:1,b:5,text:"The code at Lines 2–3 performs the operation."},code.split("\n"));
+  assert.equal(found[0].a,2);
+  assert.equal(found[0].b,3);
+  assert.equal(found[0].label,"Referenced in explanation");
+  const fallback=sandbox.sourceRefs({a:1,b:5,text:"No specific citation."},code.split("\n"));
+  assert.equal(fallback[0].label,"Section excerpt (automatic)");
+  assert.equal(fallback[0].a,1);
+  assert.equal(fallback[0].b,3);
+  assert.match(direct,/code_refs/);
+  // Render quotations using a minimal DOM stub; generated label cannot replace source text.
+  class Element {
+    constructor(tag){this.tag=tag;this.children=[];this.textContent="";}
+    append(...items){this.children.push(...items)}
+    replaceChildren(){this.children=[]}
+    setAttribute(){}
+  }
+  const box=new Element("div");
+  Object.assign(sandbox,{deck:{code},$:()=>box,document:{createElement:t=>new Element(t)}});
+  const renderStart=script.indexOf("function renderQuotes("),renderEnd=script.indexOf("function renderExplanation(",renderStart);
+  vm.runInContext(script.slice(renderStart,renderEnd),sandbox);
+  sandbox.renderQuotes({a:1,b:5,text:"",codeRefs:references});
+  const rendered=box.children[0].children[1];
+  assert.equal(rendered.tag,"pre");
+  assert.equal(rendered.children[0].textContent,"2");
+  assert.equal(rendered.children[1],"b <- 2");
+  assert.equal(rendered.children[3].textContent,"3");
+  assert.equal(rendered.children[4],"c <- 3");
+  // Test scroll selection behavior with synthetic positions, including overlap stability.
+  const followStart=script.indexOf("function followSource("),followEnd=script.indexOf("function syncSourceScroll(",followStart);
+  const rows=Array.from({length:20},(_,k)=>({getBoundingClientRect:()=>({bottom:(k+1)*10-sandbox.scrollTop})}));
+  let changed=[];
+  const sourceBox={clientHeight:30,scrollHeight:200,get scrollTop(){return sandbox.scrollTop},getBoundingClientRect:()=>({top:0})};
+  Object.assign(sandbox,{deck:{steps:[{a:1,b:10},{a:11,b:20}]},i:0,scrollTop:105,selectionMode:false,anchor:0,
+    document:{querySelector:()=>null},$:id=>id==="follow"?{checked:true}:id==="source"?sourceBox:{children:rows},
+    go:(k,scroll)=>changed.push([k,scroll]),syncSourceScroll:()=>{}});
+  vm.runInContext(script.slice(followStart,followEnd),sandbox);
+  sandbox.followSource();
+  assert.deepEqual(changed,[[1,false]]);
+  sandbox.i=1;sandbox.followSource();assert.equal(changed.length,1);
+  console.log("PASS: syntax, one-session request, annotation validation, exact source quotes, manual citation ranges, and scroll-linked slide selection");
 })().catch(err=>{console.error(err);process.exitCode=1});

@@ -11,10 +11,12 @@ Use left/right to navigate. Share only the Audience window to keep notes private
 The existing viewer is now review-first. Direct summaries and slide generation remain available under **AI tools**, but are not required.
 
 1. Upload your original script. Select **Technical walkthrough** and choose the explanation depth: Technical (default), Expert methods review, or Accessible.
-2. Copy the agent instructions. Give them to Claude Code or Codex with access to the original source file. The agent should read the whole script, create 4–6 coherent sections, and save the requested annotation JSON. No provider request or script execution occurs in this dialog.
-3. Import the annotation JSON with the original script open. codeLabs verifies the filename, normalized source fingerprint, line count, and consecutive original line ranges. The original project stays unchanged; the new review project has its own annotations.
+2. Select Claude Code or Codex and click **Generate explanations**. The local launcher sends the full numbered script to the selected CLI in one isolated session (no separate chunk or synthesis calls; no source execution). No manual JSON handling is required.
+3. The agent returns its annotation JSON, and codeLabs verifies the filename, normalized source fingerprint, line count, and consecutive original line ranges, then opens the technical explanation window automatically. The original project stays unchanged; the new review project has its own annotations.
 4. Scroll the source to follow its explanation, or select a section using Outline, Previous and Next. Approve each section after reading it; **Edit explanation** lets you revise the draft. Edits to a reviewed title, range or explanation invalidate approval.
 5. Explanations, approvals and the current review section are stored in the same browser. To retain a portable copy, use **Export HTML**; the exported file includes the script and technical explanations with approval states, excluding private speaker notes. To edit the source itself, upload the changed script again and regenerate annotations.
+
+For the manual workflow, expand **Manual agent workflow**, copy the instructions to an approved agent with access to the original script, and import its annotation JSON. This works without the local launcher. Direct generation supports up to 300,000 source characters and 15,000 lines; actual model context/output limits may be smaller. The whole-session timeout is ten minutes. There are no automatic retries or alternate-provider fallbacks. Stop waiting discards the result in the browser but an already-started local CLI may continue until it finishes or times out.
 
 The agent instructions request technical explanations of exact operations, inputs and outputs, model definitions, exposure timing, eligibility, thresholds, effect measures and relevant assumptions when applicable. All sections use original 1-based line numbers. The app validates structure and source identity, not scientific correctness: review the content yourself. Keep lab material private and use only approved agents/accounts.
 
@@ -30,13 +32,14 @@ Choose **Generate 4 sections**, edit the titles and explanations, then **Open fo
 
 ## Script to slides
 
-Use the Ubuntu launcher below. Upload a script and choose **Create slides** for the entire file. To narrow the scope, enter From and To, click two line numbers, highlight text, or choose Current step. The estimate shows the provider, range and number of requests before generation. The default is Claude. Check the selected provider before sending lab material.
+Use the Ubuntu launcher below. Upload a script and choose **Create slides** for the entire file. To narrow the scope, enter From and To, click two line numbers, highlight text, or choose Current step. The estimate shows the provider and range before generation; Create slides uses one session. The default is Claude. Check the selected provider before sending lab material.
 
-Each section is summarized in order. The final request combines section summaries into an opening, limitations and takeaways. The generated project contains a copy of only the selected source with line numbering starting at 1. Its steps include bullet points, speaker notes and equations when supported by the code. Review the draft before presenting. No code is executed. The app cannot verify numerical results or guarantee accurate AI output.
+One agent session receives the entire selected source and returns a coherent presentation, including an opening and takeaways. No chunk or separate synthesis requests are made. The generated project contains a copy of only the selected source with line numbering starting at 1. Its steps include bullet points, speaker notes and equations when supported by the code. Review the draft before presenting. No code is executed. The app cannot verify numerical results or guarantee accurate AI output.
 
 Choose **Ask / Compare** to ask a question or get bullets with an empty question. Check additional providers only when approved to share the same selection with each of them. Follow-ups use the same source and each provider's own recent turns. Review as slide lets you edit an answer before applying it. Conversation history is temporary and excluded from HTML exports.
 
-Large files use multiple calls and can consume significant plan allowance. Stop prevents further calls, although a request already sent may finish. Retry continues at the failed section while the dialog is open. A local model's context window may limit long answers. The hosted static page has no direct access to the local CLI tools.
+Legacy summary and Ask / Compare may still use multiple calls. Create slides and Technical walkthrough use one session and can consume plan allowance depending on source length and model. Stop prevents applying the current result, although a request already sent may finish. Retry for Create slides starts a new full session. A local model's context window may limit long answers. The hosted static page has no direct access to local CLI tools.
+
 
 ## Quick install for Ubuntu and WSL
 
@@ -62,7 +65,7 @@ git pull --ff-only && bash setup.sh
 
 ## Ubuntu and WSL
 
-Run `python3 launch.py` from this directory and open http://localhost:8080. Stop any previous server on port 8080 first. Use a trusted single-user machine. The launcher binds to loopback and serves only this interface and its summary endpoints.
+Run `python3 launch.py` from this directory and open http://localhost:8080. Stop any previous server on port 8080 first. Use a trusted single-user machine. The launcher binds to loopback and serves only this interface and its AI endpoints.
 
 Click the first and last line numbers, or highlight code normally. Enable AI tools and choose Legacy summary, review the range and prompt, then Generate explanation. Edit and apply the answer. A matching range replaces the explanation. A new range adds a presentation step. Without the launcher use Copy prompt, then paste the result back.
 

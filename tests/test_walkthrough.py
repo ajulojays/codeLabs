@@ -88,6 +88,22 @@ def run():
             export.goto(Path(path).as_uri())
             expect(export.locator("#desc")).to_contain_text("Revised explanation")
             expect(export.locator("#reviewState")).to_have_text("Approved · 1/4")
+            # Direct generation automatically applies one whole-source reply.
+            requests = []
+            def fake_agent(route):
+                requests.append(route.request.post_data_json)
+                route.fulfill(json={"text": json.dumps(annotations)})
+            page.route("**/api/whole-source", fake_agent)
+            page.locator("#walk").click()
+            expect(page.locator("#runWalk")).to_be_enabled()
+            page.locator("#runWalk").click()
+            expect(page.locator("#walkDialog")).to_be_hidden()
+            expect(page.locator("#heading")).to_have_text("Stage 1")
+            assert len(requests) == 1
+            assert requests[0]["provider"] == "claude"
+            assert requests[0]["source"] == source
+            assert requests[0]["start_line"] == 1
+            expect(page.locator("#reviewState")).to_have_text("Awaiting review · 0/4")
             assert not errors, errors
             browser.close()
     finally:

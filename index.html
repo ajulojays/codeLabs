@@ -491,6 +491,10 @@ nav .approved:after{background:#398775}nav .current.approved:after{background:va
 .inlineEditor button{font-size:12px;padding:6px 10px}
 .inlineEditor .inlineStatus{font-size:12px;color:#ffc9a3}
 .show .bodyEditHint{display:none}
+
+/* Keep the two panes independent; explanation changes must not move the code viewport. */
+#source{min-height:0;overflow-anchor:none;scroll-behavior:auto}
+@media(min-width:801px){#source,main article{overscroll-behavior:contain;min-height:0}}
 </style>
 <body>
 <header><svg width="31" height="34" viewBox="0 0 32 34" fill="none" stroke="#63e7c0" stroke-width="2.6" stroke-linejoin="round"><path d="M9 3h14M12 3v10L3 27q-2 4 4 4h18q6 0 4-4l-9-14V3M8 20q4-3 8 0t8 0"/><circle cx="14" cy="25" r="1"/></svg><b class="logo">code<em>Labs</em></b>
@@ -721,6 +725,7 @@ function go(k, scrollSource=true, requestedOp=0) {
   if (k < 0 || k >= deck.steps.length) return;
   if(!finishInlineEdit(true,false))return;
   if(anchor){selectionMode=false;selectLines(0,0);$("selectLines").classList.remove("primary")}
+  const sourceBox=$("source"),sourcePosition=scrollSource?null:{top:sourceBox.scrollTop,left:sourceBox.scrollLeft};
   i = k;
   let s = deck.steps[i],
     n = deck.steps.length;
@@ -760,9 +765,16 @@ function go(k, scrollSource=true, requestedOp=0) {
   document
     .querySelectorAll(".line")
      .forEach((el, l) => {el.classList.toggle("active", l >= s.a - 1 && l < s.b);el.classList.toggle("focused",l>=focus.a-1&&l<focus.b);el.classList.toggle("cited",refs.some(r=>r.a<=l+1&&r.b>=l+1))});
-  if(scrollSource)scrollToLine(focus.a);
   updateReview();
   if((deck.technical||deck.followSlides) && (deck.currentStep!==i||deck.currentOperation!==opIndex)){deck.currentStep=i;deck.currentOperation=opIndex;persist()}
+  if(scrollSource)scrollToLine(focus.a);
+  else {
+    // A scroll-follow update renders the explanation only; keep the source at the user's position.
+    updateSourceTail();
+    if(sourceBox.scrollTop!==sourcePosition.top)sourceBox.scrollTop=sourcePosition.top;
+    if(sourceBox.scrollLeft!==sourcePosition.left)sourceBox.scrollLeft=sourcePosition.left;
+    lastVerticalScroll=sourceBox.scrollTop;
+  }
 extras(s);
 }
 $("next").onclick = () => navigate(1,true);
@@ -1717,12 +1729,43 @@ function sourceRefs(step,lines){
  const begin=lines.findIndex((x,k)=>k>=step.a-1&&k<step.b&&x.trim())+1
  return begin?[{a:begin,b:Math.min(step.b,begin+2),label:'Section excerpt (automatic)'}]:[]
 }
+function sourcePadding(box){
+ const style=getComputedStyle(box)
+ return {top:parseFloat(style.paddingTop)||0,bottom:parseFloat(style.paddingBottom)||0}
+}
+function readingAnchor(box){
+ // Track the first visible line just inside the actual source padding, not a large fraction of the viewport.
+ return box.getBoundingClientRect().top+sourcePadding(box).top+1
+}
+function lineAtReadingPoint(rows,y){
+ if(!rows.length)return 0
+ let lo=0,hi=rows.length-1
+ while(lo<hi){
+  const mid=(lo+hi)>>1
+  if(rows[mid].getBoundingClientRect().bottom<=y)lo=mid+1;else hi=mid
+ }
+ return lo+1
+}
+function updateSourceTail(){
+ const box=$('source'),code=$('code'),rows=code.children,last=rows[rows.length-1]
+ if(!last||!box.clientHeight)return
+ // Allow the last real line to reach the same top reading position as every other line.
+ // The extra space is not a code row and has no line number.
+ const padding=sourcePadding(box)
+ const tail=Math.max(0,Math.ceil(box.clientHeight-padding.top-padding.bottom-last.getBoundingClientRect().height))
+ const value=tail+'px'
+ if(code.style.paddingBottom===value)return
+ const before=box.scrollTop
+ code.style.paddingBottom=value
+ if(Math.abs(box.scrollTop-before)>.5)lastVerticalScroll=box.scrollTop
+}
 function scrollToLine(n){
  if(scrollFrame){cancelAnimationFrame(scrollFrame);scrollFrame=0}
  const box=$('source'),line=$('code').children[n-1]
  if(!line)return
- // Position the first referenced line just below the top of the source viewport.
- box.scrollTop=Math.max(0,box.scrollTop+line.getBoundingClientRect().top-box.getBoundingClientRect().top-box.clientHeight*.24)
+ updateSourceTail()
+ // Explicit navigation positions this line at the same anchor that scroll-follow uses.
+ box.scrollTop=Math.max(0,box.scrollTop+line.getBoundingClientRect().top-readingAnchor(box)+1)
  lastVerticalScroll=box.scrollTop
 }
 function renderQuotes(step){
@@ -1874,11 +1917,8 @@ function followSource(){
  if(inlineEdit||!$('follow').checked||selectionMode||anchor||document.querySelector('dialog[open]'))return
  const box=$('source'),rows=$('code').children
  if(!rows.length)return
- const y=box.getBoundingClientRect().top+box.clientHeight*.24
- let lo=0,hi=rows.length-1
- while(lo<hi){const mid=(lo+hi)>>1;if(rows[mid].getBoundingClientRect().bottom<=y)lo=mid+1;else hi=mid}
- if(box.scrollHeight-box.clientHeight>0&&box.scrollTop>=box.scrollHeight-box.clientHeight-2)lo=rows.length-1
- const line=lo+1,current=deck.steps[i]
+ // The real line crossing the top reading anchor selects the operation; no special end-of-scroll jump.
+ const line=lineAtReadingPoint(rows,readingAnchor(box)),current=deck.steps[i]
  // Older decks may have overlapping or incomplete ranges; keep a manually selected overlapping step.
  const k=current&&current.a<=line&&current.b>=line?i:deck.steps.findIndex(s=>s.a<=line&&s.b>=line)
  if(k<0){syncSourceScroll();return}
@@ -1896,7 +1936,11 @@ $('source').addEventListener('scroll',()=>{
  if(scrollFrame)return
  scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;followSource()})
 })
-$('follow').onchange=()=>{if($('follow').checked)followSource()}
+$('follow').onchange=()=>{if($('follow').checked){updateSourceTail();followSource()}}
+if(typeof ResizeObserver!=='undefined'){
+ const sourceResize=new ResizeObserver(()=>updateSourceTail())
+ sourceResize.observe($('source'))
+}else window.addEventListener('resize',updateSourceTail)
 i=Math.min(deck.currentStep||0,deck.steps.length-1)
 opIndex=clampedOperation(deck.steps[i],deck.currentOperation||0)
 persist();build()

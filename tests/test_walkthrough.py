@@ -139,6 +139,17 @@ def run():
             expect(page.locator("#desc")).to_contain_text("Implications:")
             expect(page.locator(".line.focused")).to_have_count(20)
             expect(page.locator("#quotes")).to_contain_text("Lines 2–3")
+            # Small vertical movement must not jump to the last operation.
+            page.locator("#source").evaluate("(el) => el.scrollTop = el.querySelector('.line').offsetHeight * 3")
+            expect(page.locator("#operationTitle")).to_have_text("Stage 1 · Operation 1")
+            before_pos = page.locator("#source").evaluate("el => el.scrollTop")
+            page.locator("main article").evaluate("el => el.scrollTop = el.scrollHeight")
+            assert page.locator("#source").evaluate("el => el.scrollTop") == before_pos
+            # Advance within the same section by scrolling to the actual next range.
+            page.locator("#source").evaluate("(el) => el.scrollTop = el.querySelector('.line').offsetHeight * 22")
+            expect(page.locator("#operationTitle")).to_have_text("Stage 1 · Operation 2")
+            page.locator("#prev").click()
+            expect(page.locator("#operationTitle")).to_have_text("Stage 1 · Operation 1")
             page.locator("#next").click()
             expect(page.locator("#heading")).to_have_text("Stage 1")
             expect(page.locator("#operationTitle")).to_have_text("Stage 1 · Operation 2")
@@ -195,6 +206,9 @@ def run():
             expect(reopened.locator("#operationTitle")).to_have_text("Stage 2 · Operation 2")
             expect(reopened.locator("#desc")).to_contain_text("Revised implementation explanation.")
             expect(reopened.locator("#myNoteText")).to_have_text("My additional methodological note.")
+            # The real final line remains reachable by scrolling, without a forced early jump.
+            page.locator("#source").evaluate("el => el.scrollTop = el.scrollHeight")
+            expect(page.locator("#operationTitle")).to_have_text("Stage 4 · Operation 2")
             assert not errors, errors
             browser.close()
     finally:

@@ -171,7 +171,7 @@ vm.runInContext(script.slice(start,end), sandbox);
   let changed=[];
   const sourceBox={clientHeight:30,scrollHeight:200,get scrollTop(){return sandbox.scrollTop},getBoundingClientRect:()=>({top:0})};
   Object.assign(sandbox,{deck:{steps:[{a:1,b:10},{a:11,b:20}]},i:0,scrollTop:105,selectionMode:false,anchor:0,opIndex:0,inlineEdit:null,
-    document:{querySelector:()=>null},$:id=>id==="follow"?{checked:true}:id==="source"?sourceBox:{children:rows},
+    document:{querySelector:()=>null},getComputedStyle:()=>({paddingTop:"0px",paddingBottom:"0px"}),$:id=>id==="follow"?{checked:true}:id==="source"?sourceBox:{children:rows},
     go:(k,scroll,op)=>changed.push([k,scroll,op]),syncSourceScroll:()=>{}});
   vm.runInContext(script.slice(followStart,followEnd),sandbox);
   sandbox.followSource();
@@ -181,5 +181,21 @@ vm.runInContext(script.slice(start,end), sandbox);
   sandbox.scrollTop=151;sandbox.followSource();
   assert.deepEqual(changed.at(-1),[1,false,1]);
   sandbox.opIndex=1;sandbox.followSource();assert.equal(changed.length,2);
-  console.log("PASS: syntax, one-session request, annotation validation, exact source quotes, manual citation ranges, nested operations, inline edits and notes, scroll-linked operation selection");
+  // Regression: with a large viewport, a small scroll can hit the original scrollbar end.
+  // Visible lines still determine the operation; reaching the scrollbar maximum alone never jumps to the last section.
+  sourceBox.clientHeight=180;sourceBox.scrollHeight=200;
+  sandbox.i=0;sandbox.opIndex=0;sandbox.scrollTop=20;
+  sandbox.deck.steps=[{a:1,b:5},{a:6,b:10},{a:11,b:20}];
+  changed=[];sandbox.followSource();assert.deepEqual(changed,[]);
+  assert.equal(sandbox.lineAtReadingPoint(rows,1),3);
+  sandbox.scrollTop=50;sandbox.followSource();assert.deepEqual(changed,[[1,false,0]]);
+  sandbox.i=1;sandbox.scrollTop=190;sandbox.followSource();assert.deepEqual(changed.at(-1),[2,false,0]);
+  // Padding is sized so the final physical line can reach the same reading anchor.
+  const tailBox={clientHeight:100,scrollTop:0};
+  const tailCode={children:[{getBoundingClientRect:()=>({height:10})}],style:{}};
+  Object.assign(sandbox,{getComputedStyle:()=>({paddingTop:"10px",paddingBottom:"10px"}),
+    $:id=>id==="source"?tailBox:tailCode,lastVerticalScroll:0});
+  sandbox.updateSourceTail();assert.equal(tailCode.style.paddingBottom,"70px");
+  tailBox.clientHeight=65;sandbox.updateSourceTail();assert.equal(tailCode.style.paddingBottom,"35px");
+  console.log("PASS: syntax, one-session request, annotation validation, exact source quotes, manual citation ranges, nested operations, inline edits and notes, scroll-linked operation selection, no premature end jump, final-line alignment");
 })().catch(err=>{console.error(err);process.exitCode=1});

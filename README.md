@@ -8,7 +8,7 @@ Use left/right to navigate. Share only the Audience window to keep private speak
 
 ## Local project library
 
-The **Projects** sidebar lists browser drafts and projects saved on disk. Click any project to switch to its script, explanations and current review position; toggle the sidebar with **Projects** in the toolbar. Use **Rename** to distinguish multiple versions of the same script.
+The **Projects** sidebar lists browser drafts and projects saved on disk. Click any project to switch to its script, explanations and current review position; hide the sidebar with its **×** button, and reopen it instantly using **Projects** at the left of the toolbar. Closing it expands the script and explanation panes without closing the active project or changing its review position. Your sidebar preference is remembered in that browser; presentation exports start with the sidebar hidden. Use **Rename** to distinguish multiple versions of the same script.
 
 - **Save project** writes a self-contained, editable `.codelabs.json` file to the local launcher’s project folder (by default `~/codeLabs-projects/`). It includes the original script, all sections and operations, quotations, explanation edits, approvals, visible personal notes, private speaker notes, figures and current section/operation. No AI request is involved in saving or reopening.
 - The folder is scanned automatically on launch; **Refresh** rescans it. Saved projects remain discoverable after closing the browser or clearing its storage. Copy the intact files to back them up or transfer them.

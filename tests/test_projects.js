@@ -31,3 +31,33 @@ assert.equal(sandbox.decodeProjectEnvelope({...raw,project:{...raw.project,curre
 const demo=JSON.parse(html.match(/<script type="application\/json" id="data">([\s\S]+?)<\/script>/)[1]);
 assert.equal(sandbox.decodeProjectEnvelope(sandbox.projectEnvelope(demo)).steps[0].chart,1);
 console.log('PASS: project identity, lossless annotations and notes, original source, resume position, demo compatibility, invalid project rejection');
+
+// Sidebar visibility is independent of scripts, notes, position, and portable export.
+const prefs=new Map(), elements={};
+for(const id of ['projectSidebar','studioLayout','toggleProjects','closeSidebar']){
+ elements[id]={hidden:false,attrs:{},classList:{toggle(name,value){this[name]=value}},
+ setAttribute(name,value){this.attrs[name]=value},focus(){this.focused=true}}
+}
+Object.assign(sandbox,{$:id=>elements[id],portable:false,sidebarPreferenceKey:'sidebar',
+ localStorage:{getItem:k=>prefs.get(k)||null,setItem:(k,v)=>prefs.set(k,v)}});
+load("function setProjectSidebarOpen(", "$('refreshProjects').onclick");
+sandbox.restoreProjectSidebar();
+assert.equal(elements.projectSidebar.hidden,false);
+elements.closeSidebar.onclick();
+assert.equal(elements.projectSidebar.hidden,true);
+assert.equal(elements.studioLayout.classList.libraryHidden,true);
+assert.equal(elements.toggleProjects.attrs['aria-expanded'],'false');
+assert.equal(elements.toggleProjects.focused,true);
+assert.equal(prefs.get('sidebar'),'0');
+sandbox.restoreProjectSidebar();
+assert.equal(elements.projectSidebar.hidden,true);
+elements.toggleProjects.onclick();
+assert.equal(elements.projectSidebar.hidden,false);
+assert.equal(prefs.get('sidebar'),'1');
+sandbox.portable=true;
+sandbox.restoreProjectSidebar();
+assert.equal(elements.projectSidebar.hidden,true);
+elements.toggleProjects.onclick();
+assert.equal(elements.projectSidebar.hidden,false);
+assert.equal(prefs.get('sidebar'),'1');
+console.log('PASS: close and reopen sidebar, full-width layout class, persistent preference, portable focus mode');

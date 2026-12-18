@@ -499,9 +499,16 @@ nav .approved:after{background:#398775}nav .current.approved:after{background:va
 /* Project library: local files and browser drafts share one switchable sidebar. */
 #studioLayout{width:96%;margin:0 auto;display:grid;grid-template-columns:minmax(205px,235px) minmax(0,1fr);gap:14px;align-items:start}
 #studioLayout>main{width:100%;margin:0;min-width:0}
-#studioLayout.libraryHidden{grid-template-columns:minmax(0,1fr)}
+#studioLayout.libraryHidden{grid-template-columns:minmax(0,1fr);gap:0}
 #projectSidebar{margin:2vh 0 0;padding:12px;background:#141923;border:1px solid var(--edge);border-radius:12px;display:flex;flex-direction:column;gap:10px;min-width:0;max-height:calc(100dvh - 220px)}
 #projectSidebar h2{font-size:17px;letter-spacing:0}
+#projectSidebar .sidebarHeader{gap:6px;min-width:0}
+#projectSidebar .sidebarHeader button{flex:none}
+#projectSidebar #closeSidebar{width:30px;height:30px;padding:5px;border-color:transparent;color:var(--muted)}
+#projectSidebar #closeSidebar:hover{background:#273143;color:#fff}
+#tools #toggleProjects{padding:8px 10px}
+#toggleProjects[aria-expanded="true"]{background:#1e3334;border-color:#63e7c0}
+#toggleProjects:focus-visible,#closeSidebar:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
 #projectSidebar button{font-size:12px;justify-content:center;padding:7px 9px}
 #projectSidebar .libraryActions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #projectSidebar #saveProject{grid-column:1/-1;font-size:13px}
@@ -522,7 +529,7 @@ nav .approved:after{background:#398775}nav .current.approved:after{background:va
 <body>
 <header><svg width="31" height="34" viewBox="0 0 32 34" fill="none" stroke="#63e7c0" stroke-width="2.6" stroke-linejoin="round"><path d="M9 3h14M12 3v10L3 27q-2 4 4 4h18q6 0 4-4l-9-14V3M8 20q4-3 8 0t8 0"/><circle cx="14" cy="25" r="1"/></svg><b class="logo">code<em>Labs</em></b>
 <button class="push" id="edit" data-icon="pen">Edit</button><button id="save" data-icon="save" aria-label="Export HTML"><span class="wide">Export HTML</span></button><button id="play" class="primary" data-icon="play">Present</button></header>
-<div class="row" id="tools"><button class="primary" id="pick">↑ Upload scripts</button><input hidden multiple type="file" id="files"><button id="toggleProjects" aria-expanded="true" aria-controls="projectSidebar">Projects</button><select id="switch" aria-label="Projects" hidden></select><button id="github">Import GitHub</button><span id="storage"></span><button class="primary" id="walk">Technical walkthrough</button><button id="advanced" aria-expanded="false">AI tools</button><button class="push" id="aud">Audience window ↗</button></div>
+<div class="row" id="tools"><button id="toggleProjects" data-icon="sidebar" aria-expanded="true" aria-controls="projectSidebar" title="Hide project sidebar" aria-label="Hide project sidebar"><span>Projects</span></button><button class="primary" id="pick">↑ Upload scripts</button><input hidden multiple type="file" id="files"><select id="switch" aria-label="Projects" hidden></select><button id="github">Import GitHub</button><span id="storage"></span><button class="primary" id="walk">Technical walkthrough</button><button id="advanced" aria-expanded="false">AI tools</button><button class="push" id="aud">Audience window ↗</button></div>
 <div id="lab" hidden>
 <div class="row">
 <button id="whole">Entire script</button>
@@ -548,7 +555,7 @@ nav .approved:after{background:#398775}nav .current.approved:after{background:va
 <div id="results"></div>
 </dialog>
 <div id="studioLayout"><aside id="projectSidebar" aria-label="Project library">
-<div class="row"><h2>Projects</h2><button class="push" id="refreshProjects" title="Refresh local project folder">Refresh</button></div>
+<div class="row sidebarHeader"><h2>Projects</h2><button class="push" id="refreshProjects" title="Refresh local project folder">Refresh</button><button id="closeSidebar" data-icon="close" aria-label="Hide project sidebar" title="Hide project sidebar"></button></div>
 <div class="libraryActions"><button class="primary" id="saveProject">Save project</button><button id="openProjectFile">Open file</button><button id="openProjectFolder">Open folder</button><button id="downloadProject" title="Download a private, editable project with notes">Download file</button><button id="remove">Close project</button><button id="renameProject">Rename</button></div>
 <input id="projectFiles" type="file" accept=".json,application/json" multiple hidden><input id="projectFolder" type="file" webkitdirectory multiple hidden>
 <div id="projectList" aria-label="Saved and open projects"></div>
@@ -625,6 +632,8 @@ const icons = {
   book: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
   left: "M20 12H4m7-7-7 7 7 7",
   right: "M4 12h16m-7-7 7 7-7 7",
+  sidebar: "M3 5h18v14H3z M9 5v14",
+  close: "M6 6l12 12M18 6L6 18",
 };
 document.querySelectorAll("[data-icon]").forEach((el) => {
   if (!el.querySelector("svg"))
@@ -1030,7 +1039,7 @@ $("save").onclick = () => {
   root.querySelector("#parts").replaceChildren();root.querySelector("#results").replaceChildren();for(const id of ["progress","scope","estimate"])root.querySelector("#"+id).textContent=""
   root.querySelector("#data").setAttribute("data-portable","")
   for(const id of ["switch","speaker","formula","flow","status","projectList","folderPath","folderStatus","storage"])root.querySelector("#"+id).replaceChildren()
-  root.querySelector("#projectSidebar").hidden=false;root.querySelector("#studioLayout").classList.remove("libraryHidden");root.querySelector("#toggleProjects").setAttribute("aria-expanded","true");root.querySelector("#notesPanel").open=false;root.querySelector("#walkStatus").textContent="";root.querySelector("#brief").textContent="";root.querySelector("#reviewBar").hidden=true
+  root.querySelector("#projectSidebar").hidden=true;root.querySelector("#studioLayout").classList.add("libraryHidden");root.querySelector("#toggleProjects").setAttribute("aria-expanded","false");root.querySelector("#toggleProjects").setAttribute("aria-label","Show project sidebar");root.querySelector("#toggleProjects").title="Show project sidebar";root.querySelector("#notesPanel").open=false;root.querySelector("#walkStatus").textContent="";root.querySelector("#brief").textContent="";root.querySelector("#reviewBar").hidden=true
   root.querySelector("#data").textContent = JSON.stringify(deck,(k,v)=>k==="notes"?undefined:v).replaceAll(
     "<",
     "\\u003c",
@@ -1064,6 +1073,7 @@ $("save").onclick = () => {
 const demo=structuredClone(deck), portable=$('data').hasAttribute('data-portable')
 let projects=[deck],active=0,audience
 const key='codeLabs-studio-v1'
+const sidebarPreferenceKey='codeLabs-sidebar-open-v1'
 const projectSchema='codelabs.project.v1',projectIdPattern=/^[a-z0-9][a-z0-9-]{0,50}--[0-9a-f]{32}$/
 const projectSizeLimit=32000000
 const diskEntries=new Map()
@@ -1251,11 +1261,24 @@ async function importProjectFiles(files,folder=false){
  if(errors.length){folderMessage=errors.join(' · ');renderProjectLibrary()}
  else if(first<0){folderMessage='No .codelabs.json project files found.';renderProjectLibrary()}
 }
-$('toggleProjects').onclick=()=>{
- const open=$('projectSidebar').hidden
- $('projectSidebar').hidden=!open;$('studioLayout').classList.toggle('libraryHidden',!open)
- $('toggleProjects').setAttribute('aria-expanded',String(open))
+// Sidebar visibility is independent of the active project and its review state.
+function setProjectSidebarOpen(open,remember=true){
+ const sidebar=$('projectSidebar'),toggle=$('toggleProjects')
+ sidebar.hidden=!open
+ $('studioLayout').classList.toggle('libraryHidden',!open)
+ toggle.setAttribute('aria-expanded',String(open))
+ const label=open?'Hide project sidebar':'Show project sidebar'
+ toggle.setAttribute('aria-label',label);toggle.title=label
+ if(remember&&!portable)try{localStorage.setItem(sidebarPreferenceKey,open?'1':'0')}catch{}
 }
+function restoreProjectSidebar(){
+ // Presentation exports start focused and never access the user's stored preference.
+ let open=!portable
+ if(!portable)try{open=localStorage.getItem(sidebarPreferenceKey)!=='0'}catch{}
+ setProjectSidebarOpen(open,false)
+}
+$('toggleProjects').onclick=()=>setProjectSidebarOpen($('projectSidebar').hidden)
+$('closeSidebar').onclick=()=>{setProjectSidebarOpen(false);$('toggleProjects').focus()}
 $('refreshProjects').onclick=refreshProjectLibrary
 $('saveProject').onclick=saveCurrentProject
 $('downloadProject').onclick=downloadCurrentProject
@@ -2168,5 +2191,5 @@ if(typeof ResizeObserver!=='undefined'){
 }else window.addEventListener('resize',updateSourceTail)
 i=Math.min(deck.currentStep||0,deck.steps.length-1)
 opIndex=clampedOperation(deck.steps[i],deck.currentOperation||0)
-persist();build();refreshProjectLibrary()
+restoreProjectSidebar();persist();build();refreshProjectLibrary()
 </script></body></html>

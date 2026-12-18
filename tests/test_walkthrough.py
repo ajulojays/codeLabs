@@ -233,9 +233,19 @@ def run():
             expect(fresh_page.locator("#desc")).to_contain_text("Revised implementation explanation.")
             expect(fresh_page.locator("#myNoteText")).to_have_text("My additional methodological note.")
             expect(fresh_page.locator("#reviewState")).to_have_text("Approved · 1/4")
-            fresh_page.locator("#toggleProjects").click()
+            expanded_width=fresh_page.locator("main").bounding_box()["width"]
+            fresh_page.locator("#closeSidebar").click()
             expect(fresh_page.locator("#projectSidebar")).to_be_hidden()
+            expect(fresh_page.locator("#toggleProjects")).to_have_attribute("aria-expanded","false")
+            assert fresh_page.locator("main").bounding_box()["width"] > expanded_width
+            expect(fresh_page.locator("#operationTitle")).to_have_text("Stage 2 · Operation 2")
+            fresh_page.reload()
+            expect(fresh_page.locator("#projectSidebar")).to_be_hidden()
+            expect(fresh_page.locator("#operationTitle")).to_have_text("Stage 2 · Operation 2")
             fresh_page.locator("#toggleProjects").click()
+            expect(fresh_page.locator("#projectSidebar")).to_be_visible()
+            expect(fresh_page.locator("#toggleProjects")).to_have_attribute("aria-expanded","true")
+            fresh_page.reload()
             expect(fresh_page.locator("#projectSidebar")).to_be_visible()
             fresh.close()
             # The real final line remains reachable by scrolling, without a forced early jump.

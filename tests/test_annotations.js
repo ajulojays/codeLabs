@@ -137,12 +137,40 @@ vm.runInContext(script.slice(start,end), sandbox);
   assert.throws(()=>sandbox.applyAnnotations(v1,{...input,deck:current},true),/operation-level explanations/);
   sandbox.applyAnnotations(v1,{...input,deck:current});
   assert(!sandbox.projects.at(-1).steps[0].operations);
+  // Direct text amendments reopen section approval; separate personal notes do not.
+  const editStart=script.indexOf("function applyInlineRevision("),editEnd=script.indexOf("function finishInlineEdit(",editStart);
+  vm.runInContext(script.slice(editStart,editEnd),sandbox);
+  const section={approved:true},op={what:"Original",how:"Existing"};
+  assert(sandbox.applyInlineRevision(section,op,"personalNote","My own observation"));
+  assert.equal(op.personalNote,"My own observation");
+  assert.equal(section.approved,true);
+  assert(sandbox.applyInlineRevision(section,op,"what"," Revised explanation "));
+  assert.equal(op.what,"Revised explanation");
+  assert.equal(section.approved,false);
+  assert.throws(()=>sandbox.applyInlineRevision(section,op,"what"," "),/cannot be empty/);
+  section.approved=true;
+  assert(!sandbox.applyInlineRevision(section,op,"what","Revised explanation"));
+  assert(section.approved);
+  assert(sandbox.applyInlineRevision(section,op,"personalNote",""));
+  assert(!("personalNote" in op));
+  assert(section.approved);
+  assert.throws(()=>sandbox.applyInlineRevision(section,op,"invalid","text"),/Unsupported/);
+  const finishStart=script.indexOf("function finishInlineEdit("),finishEnd=script.indexOf("function startInlineEdit(",finishStart);
+  vm.runInContext(script.slice(finishStart,finishEnd),sandbox);
+  let saves=0; const focused={approved:true},editable={how:"Before"};
+  const editInput={value:"After",focus(){}},status={textContent:""};
+  Object.assign(sandbox,{inlineEdit:{section:focused,item:editable,revisionField:"how",input:editInput,status},persist:()=>saves++});
+  assert(sandbox.finishInlineEdit(true,false));
+  assert.equal(sandbox.inlineEdit,null);assert.equal(editable.how,"After");assert.equal(saves,1);assert.equal(focused.approved,false);
+  sandbox.inlineEdit={section:focused,item:editable,revisionField:"how",input:{value:" ",focus(){}},status};
+  assert(!sandbox.finishInlineEdit(true,false));assert(sandbox.inlineEdit);assert.match(status.textContent,/cannot be empty/);
+  assert(sandbox.finishInlineEdit(false,false));assert.equal(editable.how,"After");assert.equal(saves,1);
   // Test scroll selection behavior with synthetic positions, including overlap stability.
   const followStart=script.indexOf("function followSource("),followEnd=script.indexOf("function syncSourceScroll(",followStart);
   const rows=Array.from({length:20},(_,k)=>({getBoundingClientRect:()=>({bottom:(k+1)*10-sandbox.scrollTop})}));
   let changed=[];
   const sourceBox={clientHeight:30,scrollHeight:200,get scrollTop(){return sandbox.scrollTop},getBoundingClientRect:()=>({top:0})};
-  Object.assign(sandbox,{deck:{steps:[{a:1,b:10},{a:11,b:20}]},i:0,scrollTop:105,selectionMode:false,anchor:0,opIndex:0,
+  Object.assign(sandbox,{deck:{steps:[{a:1,b:10},{a:11,b:20}]},i:0,scrollTop:105,selectionMode:false,anchor:0,opIndex:0,inlineEdit:null,
     document:{querySelector:()=>null},$:id=>id==="follow"?{checked:true}:id==="source"?sourceBox:{children:rows},
     go:(k,scroll,op)=>changed.push([k,scroll,op]),syncSourceScroll:()=>{}});
   vm.runInContext(script.slice(followStart,followEnd),sandbox);
@@ -153,5 +181,5 @@ vm.runInContext(script.slice(start,end), sandbox);
   sandbox.scrollTop=151;sandbox.followSource();
   assert.deepEqual(changed.at(-1),[1,false,1]);
   sandbox.opIndex=1;sandbox.followSource();assert.equal(changed.length,2);
-  console.log("PASS: syntax, one-session request, annotation validation, exact source quotes, manual citation ranges, nested operation validation and scroll-linked operation selection");
+  console.log("PASS: syntax, one-session request, annotation validation, exact source quotes, manual citation ranges, nested operations, inline edits and notes, scroll-linked operation selection");
 })().catch(err=>{console.error(err);process.exitCode=1});

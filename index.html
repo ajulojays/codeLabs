@@ -465,7 +465,7 @@ nav .approved:after{background:#398775}nav .current.approved:after{background:va
 #operationPanel{margin-top:12px}
 #operationTitle{font-size:clamp(20px,1.6vw,30px);line-height:1.25;margin:12px 0 0;color:#f2f6ff}
 #sectionSummary{background:transparent;padding:0;margin:9px 0;color:var(--muted);font-size:13px}
-#sectionSummary p{font-size:14px;margin:8px 0;line-height:1.5}
+#sectionSummaryText{font-size:14px;margin:8px 0;line-height:1.5}
 #operationJump{font-size:12px;padding:6px;max-width:100%;margin:8px 0}
 #operationEditor{margin:12px 0;padding:12px;border:1px solid var(--edge);border-radius:8px;background:#10151f}
 #operationEditor label{font-size:13px}#operationEditor textarea{font-size:13px}
@@ -474,6 +474,23 @@ nav .approved:after{background:#398775}nav .current.approved:after{background:va
 .tocSection .tocOperation{margin-left:18px;font-size:13px;color:#c7d4e7}
 .operationFields p strong{color:#a3e5d5}
 .show #operationJump{display:none}
+
+/* Direct editing and user-authored annotations in the explanation pane. */
+.editableField{cursor:text;border-radius:5px;outline-offset:4px}
+.bodyEditHint{font-size:12px;color:var(--muted);margin:10px 0 4px}
+.editableField:hover{background:#1b2230}
+.editableField:focus-visible{outline:1px solid var(--mint)}
+#myNotes{margin-top:17px;border-left:3px solid #bca0f9;background:#251f38;border-radius:0 8px 8px 0;padding:11px 14px;color:#e6dcff}
+#myNotes h3{font:600 13px system-ui,sans-serif;letter-spacing:.02em;color:#c9b5ff;margin:0 0 8px}
+#myNoteText{font-size:clamp(14px,1.05vw,20px);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;min-height:1em}
+#noteAction{font-size:12px;padding:6px 10px;color:#cfbaff;margin-top:9px;border-color:#564473}
+.inlineEditor{display:grid;gap:8px;background:#111720;border:1px solid #56766e;border-radius:8px;padding:10px}
+.inlineEditor textarea{width:100%;resize:vertical;min-height:110px;background:#0d1119;color:#e9edf6;border:1px solid var(--edge);border-radius:6px;padding:9px;font:inherit;line-height:1.5}
+#myNotes .inlineEditor{border-color:#8b70c5}
+.inlineEditor .row{gap:8px;flex-wrap:wrap}
+.inlineEditor button{font-size:12px;padding:6px 10px}
+.inlineEditor .inlineStatus{font-size:12px;color:#ffc9a3}
+.show .bodyEditHint{display:none}
 </style>
 <body>
 <header><svg width="31" height="34" viewBox="0 0 32 34" fill="none" stroke="#63e7c0" stroke-width="2.6" stroke-linejoin="round"><path d="M9 3h14M12 3v10L3 27q-2 4 4 4h18q6 0 4-4l-9-14V3M8 20q4-3 8 0t8 0"/><circle cx="14" cy="25" r="1"/></svg><b class="logo">code<em>Labs</em></b>
@@ -505,7 +522,7 @@ nav .approved:after{background:#398775}nav .current.approved:after{background:va
 </dialog>
 <main><div class="row"><h1 id="title"></h1><button class="push" id="outline" data-icon="list">Outline</button></div>
 <div class="grid"><section><div class="bar"><em>&lt;/&gt;</em><span id="file"></span><button class="push" id="minus" aria-label="Smaller code">A−</button><button id="plus" aria-label="Larger code">A+</button><button id="copy" data-icon="copy" aria-label="Copy script"></button></div><div id="selection"><button id="selectLines" title="Click the first and last line numbers">Select lines</button><button class="push" id="summaryBtn" hidden>Legacy summary</button></div><div id="source"><pre id="code"></pre></div></section>
-<section><div class="bar"><span data-icon="book"></span>Explanation <em id="range" class="push"></em><label id="followControl" title="Change the explanation as you scroll the script"><input id="follow" type="checkbox" checked> Follow scroll</label></div><div id="reviewBar" hidden><span id="reviewState" role="status"></span><button id="approve" class="primary">Approve section</button><button id="editSection">Edit explanation</button></div><article aria-live="polite"><small id="counter"></small><h2 id="heading"></h2><div id="operationPanel" hidden><details id="sectionSummary"><summary>Section overview</summary><p id="sectionSummaryText"></p></details><select id="operationJump" aria-label="Jump to an operation"></select><h3 id="operationTitle"></h3></div><div id="quotes" aria-label="Quoted source code"></div><div id="desc"></div><div id="formula"></div><div id="flow"></div><div id="visual"></div></article></section></div></main>
+<section><div class="bar"><span data-icon="book"></span>Explanation <em id="range" class="push"></em><label id="followControl" title="Change the explanation as you scroll the script"><input id="follow" type="checkbox" checked> Follow scroll</label></div><div id="reviewBar" hidden><span id="reviewState" role="status"></span><button id="approve" class="primary">Approve section</button><button id="editSection">Edit explanation</button></div><article aria-live="polite"><small id="counter"></small><h2 id="heading"></h2><div id="operationPanel" hidden><details id="sectionSummary"><summary>Section overview</summary><div id="sectionSummaryText"></div></details><select id="operationJump" aria-label="Jump to an operation"></select><h3 id="operationTitle"></h3></div><div id="quotes" aria-label="Quoted source code"></div><div class="bodyEditHint" id="inlineHint">Double-click explanation text to edit</div><div id="desc"></div><div id="myNotes" hidden><h3>My notes</h3><div id="myNoteText" class="editableField"></div></div><button id="noteAction">+ Add note</button><div id="formula"></div><div id="flow"></div><div id="visual"></div></article></section></div></main>
 <details id="notesPanel"><summary>Speaker notes</summary><div id="speaker"></div></details><footer><button id="prev" data-icon="left" aria-label="Previous step"><span class="wide">Previous</span></button><nav></nav><span id="count"></span><button id="next" class="primary">Next <span data-icon="right"></span></button><button id="leave">Exit</button></footer>
 <dialog id="walkDialog">
 <div class="row"><h2>Technical walkthrough</h2><button class="push" id="walkClose">Close</button></div>
@@ -562,6 +579,7 @@ let deck = JSON.parse($("data").textContent),
   i = 0,
   opIndex=0,
   editorOpIndex=0,
+  inlineEdit=null,
   zoom = 1,
   draft,
   j;
@@ -701,6 +719,7 @@ function navigate(delta,wrap=false){
 }
 function go(k, scrollSource=true, requestedOp=0) {
   if (k < 0 || k >= deck.steps.length) return;
+  if(!finishInlineEdit(true,false))return;
   if(anchor){selectionMode=false;selectLines(0,0);$("selectLines").classList.remove("primary")}
   i = k;
   let s = deck.steps[i],
@@ -712,9 +731,11 @@ function go(k, scrollSource=true, requestedOp=0) {
   $("operationPanel").hidden=!operation
   $("operationTitle").textContent=operation?.title||""
   $("sectionSummaryText").textContent=operation?s.text:""
+  if(operation)editableTarget($("sectionSummaryText"),"sectionText","section overview")
   $("operationJump").replaceChildren(...(s.operations||[]).map((op,m)=>new Option((m+1)+". "+op.title,m)))
   if(operation)$("operationJump").value=opIndex
-  renderExplanation(detail);
+  renderExplanation(detail,operation);
+  renderPersonalNote(focus);
   $("desc").classList.toggle("operationFields",!!operation)
   const refs=renderQuotes(detail);
   $("range").textContent =
@@ -767,6 +788,7 @@ $("copy").onclick = async () => {
   }
 };
 $("play").onclick = async () => {
+  if(!finishInlineEdit(true))return;
   document.body.classList.add("show");
   try {
     await document.documentElement.requestFullscreen();
@@ -844,6 +866,7 @@ for (let id in fields)
   };
 $("quoteRanges").oninput=()=>{draft.steps[j]._quoteDraft=$("quoteRanges").value};
 $("edit").onclick = () => {
+  if(!finishInlineEdit(true))return;
   draft = structuredClone(deck);
   $("script").value = deck.code;
   $("name").value = deck.title;
@@ -961,6 +984,7 @@ $("apply").onclick = () => {
   persist();build();
 };
 $("save").onclick = () => {
+  if(!finishInlineEdit(true))return;
   let root = document.documentElement.cloneNode(true);
   root.querySelector("#parts").replaceChildren();root.querySelector("#results").replaceChildren();for(const id of ["progress","scope","estimate"])root.querySelector("#"+id).textContent=""
   root.querySelector("#data").setAttribute("data-portable","")
@@ -977,6 +1001,7 @@ $("save").onclick = () => {
     "steps",
     "heading",
     "desc",
+    "myNoteText",
     "quotes",
     "operationTitle",
     "sectionSummaryText",
@@ -1011,10 +1036,11 @@ function persist(){
  if(!portable)try{localStorage.setItem(key,JSON.stringify({projects,active}));$('storage').textContent='Saved locally'}catch{$('storage').textContent='Storage full or blocked · export before closing'}
 }
 function openProject(n){
+ if(!finishInlineEdit(true,false)){$("switch").value=active;return}
  active=n;deck=projects[n];i=Math.min(deck.currentStep||0,deck.steps.length-1);opIndex=clampedOperation(deck.steps[i],deck.currentOperation||0);persist();build()
 }
 $('switch').onchange=()=>openProject(+$('switch').value)
-$('remove').onclick=()=>{if(projects.length>1&&confirm('Delete '+deck.file+' from this browser?')){projects.splice(active,1);openProject(Math.max(0,active-1))}}
+$('remove').onclick=()=>{if(!finishInlineEdit(true))return;if(projects.length>1&&confirm('Delete '+deck.file+' from this browser?')){projects.splice(active,1);openProject(Math.max(0,active-1))}}
 function outline(file,code){
  code=code.replace(/\r\n?/g,'\n')
  const lines=code.split('\n'),steps=[]
@@ -1284,11 +1310,11 @@ function equation(value){
  }
 }
 function sync(){
- if(!audience||audience.closed)return
+ if(inlineEdit||!audience||audience.closed)return
  const d=audience.document
  d.body.replaceChildren(document.querySelector('main').cloneNode(true))
- d.querySelectorAll('button,#selection,#reviewBar,#followControl,#operationJump').forEach(b=>b.remove())
- d.querySelectorAll('.picked').forEach(l=>l.classList.remove('picked'));d.querySelector('#source').scrollTop=$('source').scrollTop
+ d.querySelectorAll('button,#selection,#reviewBar,#followControl,#operationJump,#inlineHint').forEach(b=>b.remove())
+ d.querySelectorAll('[data-edit-field]').forEach(el=>{el.removeAttribute('tabindex');el.removeAttribute('title');el.removeAttribute('aria-label');el.classList.remove('editableField')});d.querySelectorAll('.picked').forEach(l=>l.classList.remove('picked'));d.querySelector('#source').scrollTop=$('source').scrollTop
 }
 function extras(s){
  equation(s.math)
@@ -1304,6 +1330,7 @@ function extras(s){
  sync()
 }
 $('aud').onclick=()=>{
+ if(!finishInlineEdit(true))return
  audience=window.open('','_blank','popup,width=1280,height=800')
  if(!audience)return alert('Allow pop-ups for the audience display.')
  audience.document.head.append(document.querySelector('style').cloneNode(true))
@@ -1598,7 +1625,7 @@ function applyAnnotations(data,snapshot,requireDetailed=false){
  projects.push({file:deck.file,title:deck.file+' · Technical walkthrough',code:deck.code,steps,technical:true,currentStep:0})
  $('walkDialog').close();openProject(projects.length-1)
 }
-$('walk').onclick=()=>{walkSnapshot=null;$('walkDialog').showModal();prepareBrief()}
+$('walk').onclick=()=>{if(!finishInlineEdit(true))return;walkSnapshot=null;$('walkDialog').showModal();prepareBrief()}
 $('walkClose').onclick=()=>$('walkDialog').close()
 $('walkDialog').addEventListener('close',()=>{walkRequest?.abort();walkRequest=null;refreshWalkControls()})
 $('depth').onchange=()=>{if(walkSnapshot)$('brief').value=buildBrief(walkSnapshot,$('depth').value)}
@@ -1718,21 +1745,114 @@ function renderQuotes(step){
  }
  return refs
 }
-function renderExplanation(s){
+const operationLabels={what:"What",how:"How",why:"Why",implications:"Implications"}
+function appendInlineCode(el,text){
+ // Text nodes only: no HTML from model or user input.
+ for(const [k,part] of text.split(String.fromCharCode(96)).entries()){
+  if(k%2){const c=document.createElement('code');c.textContent=part;el.append(c)}else el.append(part)
+ }
+}
+function editableTarget(el,field,label){
+ el.classList.add('editableField')
+ el.dataset.editField=field;el.tabIndex=0
+ el.title='Double-click to edit '+label
+ el.setAttribute('aria-label','Edit '+label+' (double-click or Enter)')
+}
+function renderExplanation(s,operation=null){
  const box=$('desc')
  box.classList.toggle('technical',!!deck.technical);box.replaceChildren()
+ box.classList.remove('editableField');box.removeAttribute('data-edit-field');box.removeAttribute('tabindex');box.removeAttribute('title');box.removeAttribute('aria-label')
+ if(operation){
+  for(const [key,label] of Object.entries(operationLabels)){
+   const wrapper=document.createElement('div'),p=document.createElement('p'),strong=document.createElement('strong')
+   strong.textContent=label+': ';p.append(strong);appendInlineCode(p,operation[key]);wrapper.append(p)
+   editableTarget(wrapper,key,label);box.append(wrapper)
+  }
+  return
+ }
+ editableTarget(box,'text','explanation')
  if(!deck.technical){const p=document.createElement('p');p.textContent=s.text;box.append(p);return}
  for(const paragraph of s.text.split(/\n\s*\n/)){
   const p=document.createElement('p')
   const match=paragraph.match(/^([A-Za-z][A-Za-z /&()-]{0,40}):\s*/)
   if(match){const strong=document.createElement('strong');strong.textContent=match[1]+': ';p.append(strong)}
   const body=match?paragraph.slice(match[0].length):paragraph
-  for(const [k,part] of body.split('`').entries()){
-   if(k%2){const c=document.createElement('code');c.textContent=part;p.append(c)}else p.append(part)
-  }
-  box.append(p)
+  appendInlineCode(p,body);box.append(p)
  }
 }
+function renderPersonalNote(item){
+ const text=typeof item.personalNote==='string'?item.personalNote:''
+ $('myNotes').hidden=!text.trim()
+ const box=$('myNoteText');box.textContent=text
+ editableTarget(box,'personalNote','my notes')
+ $('noteAction').textContent=text.trim()?'Edit my notes':'+ Add note'
+}
+function activeExplanation(){
+ const section=deck.steps[i],operation=section.operations?.[opIndex]
+ return {section,item:operation||section,operation}
+}
+// Return whether a saved revision changes the approved explanation. Notes are independent.
+function applyInlineRevision(section,item,field,raw){
+ if(!['text','what','how','why','implications','personalNote'].includes(field))throw Error('Unsupported explanation field.')
+ const value=raw.trim()
+ if(field!=='personalNote'&&!value)throw Error('The explanation cannot be empty.')
+ const changed=(item[field]||'')!==value
+ if(!changed)return false
+ if(field==='personalNote'&&!value)delete item.personalNote
+ else item[field]=value
+ if(field!=='personalNote')section.approved=false
+ return true
+}
+function finishInlineEdit(save,refresh=true){
+ if(!inlineEdit)return true
+ const editing=inlineEdit
+ if(save){
+  try{
+   if(applyInlineRevision(editing.section,editing.item,editing.revisionField,editing.input.value))persist()
+  }catch(e){editing.status.textContent=e.message;editing.input.focus();return false}
+ }
+ inlineEdit=null
+ if(refresh){
+  const article=document.querySelector('article'),top=article.scrollTop
+  go(i,false,opIndex);article.scrollTop=top
+ }
+ return true
+}
+function startInlineEdit(field,host){
+ if(inlineEdit){
+  if(inlineEdit.field===field&&inlineEdit.host===host)return
+  // Commit the preceding edit, then find the newly rendered target.
+  if(!finishInlineEdit(true))return
+  host=field==='personalNote'?$('myNoteText'):field==='sectionText'?$('sectionSummaryText'):$('desc').querySelector('[data-edit-field="'+field+'"]')||$('desc')
+ }
+ const {section,item:focus}=activeExplanation(),item=field==='sectionText'?section:focus,revisionField=field==='sectionText'?'text':field
+ if(field==='personalNote')$('myNotes').hidden=false
+ const form=document.createElement('div'),input=document.createElement('textarea'),controls=document.createElement('div'),save=document.createElement('button'),cancel=document.createElement('button'),status=document.createElement('span')
+ form.className='inlineEditor';controls.className='row';status.className='inlineStatus';status.setAttribute('role','status')
+ input.value=item[revisionField]||'';input.rows=6;input.setAttribute('aria-label',field==='personalNote'?'My notes':field==='sectionText'?'Section overview':(operationLabels[field]||'Explanation'))
+ save.textContent='Save';save.className='primary';cancel.textContent='Cancel'
+ save.onclick=()=>finishInlineEdit(true);cancel.onclick=()=>finishInlineEdit(false)
+ // Stop parent keyboard shortcuts while the user is editing.
+ input.onkeydown=e=>{
+  if(e.key==='Escape'||(e.key==='Enter'&&(e.ctrlKey||e.metaKey))){e.preventDefault();e.stopPropagation();finishInlineEdit(e.key!=='Escape')}
+ }
+ controls.append(save,cancel,status);form.append(input,controls)
+ host.replaceChildren(form);inlineEdit={section,item,field,revisionField,host,input,status}
+ input.focus();input.setSelectionRange(input.value.length,input.value.length)
+}
+function onDirectEdit(e){
+ if(e.target.closest('textarea,button,.inlineEditor'))return
+ const target=e.target.closest('[data-edit-field]')
+ if(!target||!e.currentTarget.contains(target))return
+ if(e.type==='keydown'&&e.key!=='Enter')return
+ e.preventDefault();e.stopPropagation()
+ startInlineEdit(target.dataset.editField,target)
+}
+for(const id of ['desc','myNoteText','sectionSummaryText']){
+ $(id).addEventListener('dblclick',onDirectEdit)
+ $(id).addEventListener('keydown',onDirectEdit)
+}
+$('noteAction').onclick=()=>startInlineEdit('personalNote',$('myNoteText'))
 function updateReview(){
  $('reviewBar').hidden=!deck.technical
  if(!deck.technical)return
@@ -1742,7 +1862,7 @@ function updateReview(){
  $('approve').textContent=s.approved?'Reopen review':'Approve section'
 }
 $('approve').onclick=()=>{
- if(!deck.technical)return
+ if(!finishInlineEdit(true)||!deck.technical)return
  deck.steps[i].approved=!deck.steps[i].approved;persist();updateReview();document.querySelectorAll('nav button').forEach((b,k)=>b.className=(deck.steps[k].approved?'approved ':'')+(k===i?'current':''));sync()
 }
 $('editSection').onclick=()=>{$('edit').click();if(deck.steps[i].operations?.length){$('operationEditor').open=true;$('opHow').focus()}else $('body').focus()}
@@ -1751,7 +1871,7 @@ $('advanced').onclick=()=>{
  $('lab').hidden=!open;$('summaryBtn').hidden=!open;$('advanced').setAttribute('aria-expanded',String(open))
 }
 function followSource(){
- if(!$('follow').checked||selectionMode||anchor||document.querySelector('dialog[open]'))return
+ if(inlineEdit||!$('follow').checked||selectionMode||anchor||document.querySelector('dialog[open]'))return
  const box=$('source'),rows=$('code').children
  if(!rows.length)return
  const y=box.getBoundingClientRect().top+box.clientHeight*.24

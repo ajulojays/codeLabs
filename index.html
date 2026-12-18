@@ -495,11 +495,34 @@ nav .approved:after{background:#398775}nav .current.approved:after{background:va
 /* Keep the two panes independent; explanation changes must not move the code viewport. */
 #source{min-height:0;overflow-anchor:none;scroll-behavior:auto}
 @media(min-width:801px){#source,main article{overscroll-behavior:contain;min-height:0}}
+
+/* Project library: local files and browser drafts share one switchable sidebar. */
+#studioLayout{width:96%;margin:0 auto;display:grid;grid-template-columns:minmax(205px,235px) minmax(0,1fr);gap:14px;align-items:start}
+#studioLayout>main{width:100%;margin:0;min-width:0}
+#studioLayout.libraryHidden{grid-template-columns:minmax(0,1fr)}
+#projectSidebar{margin:2vh 0 0;padding:12px;background:#141923;border:1px solid var(--edge);border-radius:12px;display:flex;flex-direction:column;gap:10px;min-width:0;max-height:calc(100dvh - 220px)}
+#projectSidebar h2{font-size:17px;letter-spacing:0}
+#projectSidebar button{font-size:12px;justify-content:center;padding:7px 9px}
+#projectSidebar .libraryActions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#projectSidebar #saveProject{grid-column:1/-1;font-size:13px}
+#projectList{overflow:auto;min-height:60px;display:flex;flex-direction:column;gap:5px;overscroll-behavior:contain}
+#projectList button{width:100%;min-width:0;display:block;text-align:left;flex-shrink:0;background:#111620;border-color:transparent;padding:9px}
+#projectList button[aria-current="true"]{background:#1e3334;border-color:#63e7c0}
+#projectList .projectName,#projectList .projectFile,#projectList .projectState{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#projectList .projectName{font-weight:600;font-size:13px}
+#projectList .projectFile,#projectList .projectState{font-size:11px;color:var(--muted);margin-top:3px}
+#projectList .projectState{color:#9ed8c9}
+#folderPath,#folderStatus{font-size:11px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+#folderPath{font-family:monospace}
+#folderStatus{min-height:2.5em}
+.show #studioLayout{display:block;width:92%}
+.show #projectSidebar{display:none}
+@media(max-width:950px){#studioLayout{grid-template-columns:minmax(0,1fr)}#projectSidebar{max-height:34vh;margin-top:8px}#projectList{min-height:40px}#studioLayout>main{padding-top:12px}}
 </style>
 <body>
 <header><svg width="31" height="34" viewBox="0 0 32 34" fill="none" stroke="#63e7c0" stroke-width="2.6" stroke-linejoin="round"><path d="M9 3h14M12 3v10L3 27q-2 4 4 4h18q6 0 4-4l-9-14V3M8 20q4-3 8 0t8 0"/><circle cx="14" cy="25" r="1"/></svg><b class="logo">code<em>Labs</em></b>
 <button class="push" id="edit" data-icon="pen">Edit</button><button id="save" data-icon="save" aria-label="Export HTML"><span class="wide">Export HTML</span></button><button id="play" class="primary" data-icon="play">Present</button></header>
-<div class="row" id="tools"><button class="primary" id="pick">↑ Upload scripts</button><input hidden multiple type="file" id="files"><select id="switch" aria-label="Projects"></select><button id="remove">Delete</button><button id="github">Import GitHub</button><span id="storage"></span><button class="primary" id="walk">Technical walkthrough</button><button id="advanced" aria-expanded="false">AI tools</button><button class="push" id="aud">Audience window ↗</button></div>
+<div class="row" id="tools"><button class="primary" id="pick">↑ Upload scripts</button><input hidden multiple type="file" id="files"><button id="toggleProjects" aria-expanded="true" aria-controls="projectSidebar">Projects</button><select id="switch" aria-label="Projects" hidden></select><button id="github">Import GitHub</button><span id="storage"></span><button class="primary" id="walk">Technical walkthrough</button><button id="advanced" aria-expanded="false">AI tools</button><button class="push" id="aud">Audience window ↗</button></div>
 <div id="lab" hidden>
 <div class="row">
 <button id="whole">Entire script</button>
@@ -524,9 +547,15 @@ nav .approved:after{background:#398775}nav .current.approved:after{background:va
 <button id="retry" hidden>Retry unfinished sections</button>
 <div id="results"></div>
 </dialog>
-<main><div class="row"><h1 id="title"></h1><button class="push" id="outline" data-icon="list">Outline</button></div>
+<div id="studioLayout"><aside id="projectSidebar" aria-label="Project library">
+<div class="row"><h2>Projects</h2><button class="push" id="refreshProjects" title="Refresh local project folder">Refresh</button></div>
+<div class="libraryActions"><button class="primary" id="saveProject">Save project</button><button id="openProjectFile">Open file</button><button id="openProjectFolder">Open folder</button><button id="downloadProject" title="Download a private, editable project with notes">Download file</button><button id="remove">Close project</button><button id="renameProject">Rename</button></div>
+<input id="projectFiles" type="file" accept=".json,application/json" multiple hidden><input id="projectFolder" type="file" webkitdirectory multiple hidden>
+<div id="projectList" aria-label="Saved and open projects"></div>
+<div id="folderPath"></div><div id="folderStatus" role="status">Looking for the local project folder…</div>
+</aside><main><div class="row"><h1 id="title"></h1><button class="push" id="outline" data-icon="list">Outline</button></div>
 <div class="grid"><section><div class="bar"><em>&lt;/&gt;</em><span id="file"></span><button class="push" id="minus" aria-label="Smaller code">A−</button><button id="plus" aria-label="Larger code">A+</button><button id="copy" data-icon="copy" aria-label="Copy script"></button></div><div id="selection"><button id="selectLines" title="Click the first and last line numbers">Select lines</button><button class="push" id="summaryBtn" hidden>Legacy summary</button></div><div id="source"><pre id="code"></pre></div></section>
-<section><div class="bar"><span data-icon="book"></span>Explanation <em id="range" class="push"></em><label id="followControl" title="Change the explanation as you scroll the script"><input id="follow" type="checkbox" checked> Follow scroll</label></div><div id="reviewBar" hidden><span id="reviewState" role="status"></span><button id="approve" class="primary">Approve section</button><button id="editSection">Edit explanation</button></div><article aria-live="polite"><small id="counter"></small><h2 id="heading"></h2><div id="operationPanel" hidden><details id="sectionSummary"><summary>Section overview</summary><div id="sectionSummaryText"></div></details><select id="operationJump" aria-label="Jump to an operation"></select><h3 id="operationTitle"></h3></div><div id="quotes" aria-label="Quoted source code"></div><div class="bodyEditHint" id="inlineHint">Double-click explanation text to edit</div><div id="desc"></div><div id="myNotes" hidden><h3>My notes</h3><div id="myNoteText" class="editableField"></div></div><button id="noteAction">+ Add note</button><div id="formula"></div><div id="flow"></div><div id="visual"></div></article></section></div></main>
+<section><div class="bar"><span data-icon="book"></span>Explanation <em id="range" class="push"></em><label id="followControl" title="Change the explanation as you scroll the script"><input id="follow" type="checkbox" checked> Follow scroll</label></div><div id="reviewBar" hidden><span id="reviewState" role="status"></span><button id="approve" class="primary">Approve section</button><button id="editSection">Edit explanation</button></div><article aria-live="polite"><small id="counter"></small><h2 id="heading"></h2><div id="operationPanel" hidden><details id="sectionSummary"><summary>Section overview</summary><div id="sectionSummaryText"></div></details><select id="operationJump" aria-label="Jump to an operation"></select><h3 id="operationTitle"></h3></div><div id="quotes" aria-label="Quoted source code"></div><div class="bodyEditHint" id="inlineHint">Double-click explanation text to edit</div><div id="desc"></div><div id="myNotes" hidden><h3>My notes</h3><div id="myNoteText" class="editableField"></div></div><button id="noteAction">+ Add note</button><div id="formula"></div><div id="flow"></div><div id="visual"></div></article></section></div></main></div>
 <details id="notesPanel"><summary>Speaker notes</summary><div id="speaker"></div></details><footer><button id="prev" data-icon="left" aria-label="Previous step"><span class="wide">Previous</span></button><nav></nav><span id="count"></span><button id="next" class="primary">Next <span data-icon="right"></span></button><button id="leave">Exit</button></footer>
 <dialog id="walkDialog">
 <div class="row"><h2>Technical walkthrough</h2><button class="push" id="walkClose">Close</button></div>
@@ -766,7 +795,7 @@ function go(k, scrollSource=true, requestedOp=0) {
     .querySelectorAll(".line")
      .forEach((el, l) => {el.classList.toggle("active", l >= s.a - 1 && l < s.b);el.classList.toggle("focused",l>=focus.a-1&&l<focus.b);el.classList.toggle("cited",refs.some(r=>r.a<=l+1&&r.b>=l+1))});
   updateReview();
-  if((deck.technical||deck.followSlides) && (deck.currentStep!==i||deck.currentOperation!==opIndex)){deck.currentStep=i;deck.currentOperation=opIndex;persist()}
+  if(deck.currentStep!==i||deck.currentOperation!==opIndex){deck.currentStep=i;deck.currentOperation=opIndex;persist()}
   if(scrollSource)scrollToLine(focus.a);
   else {
     // A scroll-follow update renders the explanation only; keep the source at the user's position.
@@ -1000,8 +1029,8 @@ $("save").onclick = () => {
   let root = document.documentElement.cloneNode(true);
   root.querySelector("#parts").replaceChildren();root.querySelector("#results").replaceChildren();for(const id of ["progress","scope","estimate"])root.querySelector("#"+id).textContent=""
   root.querySelector("#data").setAttribute("data-portable","")
-  for(const id of ["switch","speaker","formula","flow","status"])root.querySelector("#"+id).replaceChildren()
-  root.querySelector("#notesPanel").open=false;root.querySelector("#walkStatus").textContent="";root.querySelector("#brief").textContent="";root.querySelector("#reviewBar").hidden=true
+  for(const id of ["switch","speaker","formula","flow","status","projectList","folderPath","folderStatus","storage"])root.querySelector("#"+id).replaceChildren()
+  root.querySelector("#projectSidebar").hidden=false;root.querySelector("#studioLayout").classList.remove("libraryHidden");root.querySelector("#toggleProjects").setAttribute("aria-expanded","true");root.querySelector("#notesPanel").open=false;root.querySelector("#walkStatus").textContent="";root.querySelector("#brief").textContent="";root.querySelector("#reviewBar").hidden=true
   root.querySelector("#data").textContent = JSON.stringify(deck,(k,v)=>k==="notes"?undefined:v).replaceAll(
     "<",
     "\\u003c",
@@ -1035,24 +1064,217 @@ $("save").onclick = () => {
 const demo=structuredClone(deck), portable=$('data').hasAttribute('data-portable')
 let projects=[deck],active=0,audience
 const key='codeLabs-studio-v1'
+const projectSchema='codelabs.project.v1',projectIdPattern=/^[a-z0-9][a-z0-9-]{0,50}--[0-9a-f]{32}$/
+const projectSizeLimit=32000000
+const diskEntries=new Map()
+let diskReady=false,diskFolder='',diskBusy=false,librarySignature='',folderMessage=''
 if(!portable)try{
  const state=JSON.parse(localStorage.getItem(key))
- if(state){projects=state.projects;active=state.active;deck=projects[active]}
+ if(Array.isArray(state?.projects)&&state.projects.length&&Number.isInteger(state.active)&&state.projects[state.active]){
+  projects=state.projects;active=state.active;deck=projects[active]
+ }
 }catch{}
+function newProjectId(file){
+ const slug=(file.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,45).replace(/-+$/,'')||'project')
+ const entropy=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
+ return slug+'--'+entropy
+}
+function ensureProjectId(p,force=false){
+ if(force||!projectIdPattern.test(p.projectId||''))p.projectId=newProjectId(p.file)
+ return p.projectId
+}
+function projectEnvelope(p){
+ return {schema:projectSchema,id:ensureProjectId(p),saved_at:new Date().toISOString(),project:p}
+}
+function decodeProjectEnvelope(raw){
+ if(!raw||raw.schema!==projectSchema||!projectIdPattern.test(raw.id||'')||raw.project?.projectId!==raw.id)throw Error('Not a valid codeLabs project file.')
+ const p=raw.project
+ if(typeof p.file!=='string'||!p.file.trim()||typeof p.title!=='string'||!p.title.trim()||typeof p.code!=='string'||!p.code.trim()||p.code.length>1500000||p.code.includes(String.fromCharCode(0)))throw Error('Invalid project source.')
+ const lines=p.code.split('\n'),n=lines.length
+ if(n>15000||!Array.isArray(p.steps)||!p.steps.length||p.steps.length>15000)throw Error('Invalid project sections.')
+ const cleanText=(target,src,fields)=>{for(const k of fields)if(typeof src[k]==='string')target[k]=src[k]}
+ const steps=p.steps.map(s=>{
+  if(!s||!Number.isInteger(s.a)||!Number.isInteger(s.b)||s.a<1||s.b<s.a||s.b>n||typeof s.title!=='string'||typeof s.text!=='string')throw Error('Invalid project section range or explanation.')
+  const clean={a:s.a,b:s.b,title:s.title,text:s.text}
+  cleanText(clean,s,['math','node','notes','personalNote'])
+  if(typeof s.approved==='boolean')clean.approved=s.approved
+  if([1,2,3,4].includes(s.chart))clean.chart=s.chart
+  if(s.img){if(typeof s.img!=='string'||!/^data:image\/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/.test(s.img))throw Error('Project figure is not an embedded image.');clean.img=s.img}
+  if(Array.isArray(s.codeRefs))clean.codeRefs=validStoredRefs(s.codeRefs,s.a,s.b)
+  if(s.operations!==undefined){
+   if(!Array.isArray(s.operations)||!s.operations.length||s.operations.length>8)throw Error('Invalid project operations.')
+   clean.operations=s.operations.map(op=>{
+    if(!op||typeof op!=='object')throw Error('Invalid operation.')
+    const item={a:op.a,b:op.b}
+    cleanText(item,op,['title','what','how','why','implications','personalNote','notes'])
+    if(Array.isArray(op.codeRefs))item.codeRefs=validStoredRefs(op.codeRefs,op.a,op.b)
+    return item
+   })
+   validateOperations(clean,lines)
+  }
+  return clean
+ })
+ if(p.technical)validateRanges(steps,n,p.code)
+ if(p.followSlides)validateRanges(steps,n,p.code,12)
+ const result={projectId:raw.id,file:p.file,title:p.title,code:p.code,steps}
+ if(p.technical===true)result.technical=true
+ if(p.followSlides===true)result.followSlides=true
+ result.currentStep=Number.isInteger(p.currentStep)?Math.max(0,Math.min(p.currentStep,steps.length-1)):0
+ result.currentOperation=clampedOperation(steps[result.currentStep],Number.isInteger(p.currentOperation)?p.currentOperation:0)
+ return result
+}
 function persist(){
  projects[active]=deck
+ const used=new Set()
+ for(const p of projects){const id=ensureProjectId(p);if(used.has(id))ensureProjectId(p,true);used.add(p.projectId)}
  $('switch').replaceChildren(...projects.map((d,n)=>new Option((n+1)+' · '+(d.technical?d.file+' (review)':d.file),n)))
  $('switch').value=active
- $('remove').disabled=projects.length===1
+ $('remove').disabled=projects.length===1&&!diskEntries.has(deck.projectId)
  $('storage').textContent='Session only'
- if(!portable)try{localStorage.setItem(key,JSON.stringify({projects,active}));$('storage').textContent='Saved locally'}catch{$('storage').textContent='Storage full or blocked · export before closing'}
+ if(!portable)try{localStorage.setItem(key,JSON.stringify({projects,active}));$('storage').textContent='Browser auto-save'}catch{$('storage').textContent='Browser storage full · save to folder'}
+ renderProjectLibrary()
 }
 function openProject(n){
+ if(!Number.isInteger(n)||n<0||n>=projects.length)return
  if(!finishInlineEdit(true,false)){$("switch").value=active;return}
- active=n;deck=projects[n];i=Math.min(deck.currentStep||0,deck.steps.length-1);opIndex=clampedOperation(deck.steps[i],deck.currentOperation||0);persist();build()
+ active=n;deck=projects[n];i=Math.max(0,Math.min(deck.currentStep||0,deck.steps.length-1));opIndex=clampedOperation(deck.steps[i],deck.currentOperation||0);persist();build()
 }
+function renderProjectLibrary(){
+ const loaded=new Set(projects.map(p=>p.projectId))
+ const rows=[...projects.map((p,n)=>({id:p.projectId,title:p.title,file:p.file,description:diskEntries.has(p.projectId)?'Folder copy available':portable?'Session only':'Browser draft',current:n===active,n})),
+  ...[...diskEntries.values()].filter(p=>!loaded.has(p.id)).map(p=>({...p,description:'Saved on disk'}))]
+ const signature=JSON.stringify(rows)
+ if(signature!==librarySignature){
+  librarySignature=signature
+  const list=$('projectList'),top=list.scrollTop
+  const buttons=rows.map(row=>{
+   const b=document.createElement('button');b.type='button'
+   if(row.current)b.setAttribute('aria-current','true')
+   b.title=row.title+' · '+row.file
+   for(const [cls,value] of [['projectName',row.title],['projectFile',row.file],['projectState',row.description]]){
+    const span=document.createElement('span');span.className=cls;span.textContent=value;b.append(span)
+   }
+   b.onclick=()=>row.n!==undefined?openProject(row.n):openDiskProject(row.id)
+   return b
+  })
+  list.replaceChildren(...buttons);list.scrollTop=top
+ }
+ $('folderPath').textContent=diskFolder
+ $('folderStatus').textContent=folderMessage||(diskReady?'Save project updates the local folder copy. Browser edits auto-save.':'Start the local launcher to save to a folder, or download a project file.')
+ $('saveProject').disabled=diskBusy
+ $('remove').disabled=projects.length===1&&!diskEntries.has(deck.projectId)
+}
+async function projectRequest(path,options){
+ const res=await fetch(path,options),data=await res.json()
+ if(!res.ok)throw Error(data.error||'Local project request failed.')
+ return data
+}
+async function refreshProjectLibrary(){
+ if(portable||location.protocol!=='http:'||!['localhost','127.0.0.1'].includes(location.hostname)){diskReady=false;renderProjectLibrary();return}
+ try{
+  const data=await projectRequest('/api/projects')
+  if(!Array.isArray(data.projects)||typeof data.folder!=='string')throw Error('Update the local launcher.')
+  diskReady=true;diskFolder=data.folder;diskEntries.clear()
+  for(const item of data.projects)if(projectIdPattern.test(item.id)&&typeof item.title==='string'&&typeof item.file==='string')diskEntries.set(item.id,item)
+  folderMessage=data.skipped?'Skipped '+data.skipped+' invalid project file(s).':''
+ }catch{diskReady=false;diskFolder='';diskEntries.clear();folderMessage='Project folder unavailable. Start the updated launcher; downloads still work.'}
+ renderProjectLibrary()
+}
+async function openDiskProject(id){
+ if(!finishInlineEdit(true,false))return
+ const old=projects.findIndex(p=>p.projectId===id)
+ if(old>=0){openProject(old);return}
+ try{
+  const p=decodeProjectEnvelope(await projectRequest('/api/projects/'+encodeURIComponent(id)))
+  const already=projects.findIndex(item=>item.projectId===id)
+  if(already>=0){openProject(already);return}
+  if(!finishInlineEdit(true,false))return
+  projects.push(p);folderMessage='Opened '+p.file+' from the local folder.';openProject(projects.length-1)
+ }catch(e){folderMessage=e.message;renderProjectLibrary()}
+}
+function projectBody(){
+ if(!finishInlineEdit(true))return null
+ deck.currentStep=i;deck.currentOperation=opIndex;persist()
+ const envelope=projectEnvelope(deck)
+ // Verify the file can be reopened before writing it.
+ decodeProjectEnvelope(envelope)
+ const body=JSON.stringify(envelope)
+ if(new Blob([body]).size>projectSizeLimit)throw Error('Project exceeds the 32 MB limit.')
+ return {id:envelope.id,body}
+}
+function downloadCurrentProject(){
+ try{
+  const project=projectBody();if(!project)return
+  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([project.body],{type:'application/json'}))
+  a.href=url;a.download=project.id+'.codelabs.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000)
+  folderMessage='Project download requested. This editable file includes private speaker notes.';renderProjectLibrary()
+ }catch(e){folderMessage=e.message;renderProjectLibrary()}
+}
+async function saveCurrentProject(){
+ if(diskBusy)return
+ if(!diskReady){downloadCurrentProject();return}
+ try{
+  const project=projectBody();if(!project)return
+  diskBusy=true;folderMessage='Saving to local folder…';renderProjectLibrary()
+  const data=await projectRequest('/api/projects',{method:'POST',headers:{'Content-Type':'application/json'},body:project.body})
+  diskEntries.set(data.project.id,data.project);diskFolder=data.folder
+  folderMessage='Saved '+data.project.filename
+ }catch(e){folderMessage='Save failed: '+e.message+' Download a project file instead if needed.'}
+ finally{diskBusy=false;renderProjectLibrary()}
+}
+async function readImportedProject(file){
+ if(file.size>projectSizeLimit)throw Error('Project exceeds the 32 MB limit.')
+ const p=decodeProjectEnvelope(JSON.parse(await file.text()))
+ const existing=projects.findIndex(x=>x.projectId===p.projectId)
+ if(existing>=0){
+  const old=decodeProjectEnvelope(projectEnvelope(projects[existing]))
+  if(JSON.stringify(old)===JSON.stringify(p))return existing
+ }
+ if(existing<0&&diskEntries.has(p.projectId)){
+  try{
+   const saved=decodeProjectEnvelope(await projectRequest('/api/projects/'+encodeURIComponent(p.projectId)))
+   if(JSON.stringify(saved)===JSON.stringify(p)){projects.push(p);return projects.length-1}
+  }catch{}
+ }
+ if(existing>=0||diskEntries.has(p.projectId)){ensureProjectId(p,true);p.title+=' · Imported copy'}
+ projects.push(p)
+ return projects.length-1
+}
+async function importProjectFiles(files,folder=false){
+ if(!finishInlineEdit(true,false))return
+ let first=-1,errors=[]
+ for(const f of files){
+  if(folder&&!f.name.toLowerCase().endsWith('.codelabs.json'))continue
+  try{const n=await readImportedProject(f);if(first<0)first=n}catch(e){errors.push(f.name+' · '+e.message)}
+ }
+ if(first>=0){folderMessage='Opened editable project file(s). Save project to add a folder copy.';openProject(first)}
+ if(errors.length){folderMessage=errors.join(' · ');renderProjectLibrary()}
+ else if(first<0){folderMessage='No .codelabs.json project files found.';renderProjectLibrary()}
+}
+$('toggleProjects').onclick=()=>{
+ const open=$('projectSidebar').hidden
+ $('projectSidebar').hidden=!open;$('studioLayout').classList.toggle('libraryHidden',!open)
+ $('toggleProjects').setAttribute('aria-expanded',String(open))
+}
+$('refreshProjects').onclick=refreshProjectLibrary
+$('saveProject').onclick=saveCurrentProject
+$('downloadProject').onclick=downloadCurrentProject
+$('openProjectFile').onclick=()=>$('projectFiles').click()
+$('openProjectFolder').onclick=()=>$('projectFolder').click()
+$('projectFiles').onchange=async e=>{await importProjectFiles([...e.target.files]);e.target.value=''}
+$('projectFolder').onchange=async e=>{await importProjectFiles([...e.target.files],true);e.target.value=''}
 $('switch').onchange=()=>openProject(+$('switch').value)
-$('remove').onclick=()=>{if(!finishInlineEdit(true))return;if(projects.length>1&&confirm('Delete '+deck.file+' from this browser?')){projects.splice(active,1);openProject(Math.max(0,active-1))}}
+$('renameProject').onclick=()=>{
+ if(!finishInlineEdit(true))return
+ const name=prompt('Project name',deck.title)
+ if(name&&name.trim()){deck.title=name.trim();$('title').textContent=deck.title;persist();sync()}
+}
+$('remove').onclick=()=>{
+ if(!finishInlineEdit(true,false))return
+ const saved=diskEntries.has(deck.projectId)
+ if(!confirm(saved?'Close this browser copy? The last saved folder file will remain; unsaved changes will be lost.':'Close this browser draft? Save or download it first to keep it.'))return
+ projects.splice(active,1);if(!projects.length)projects.push(structuredClone(demo));openProject(Math.max(0,active-1))
+}
 function outline(file,code){
  code=code.replace(/\r\n?/g,'\n')
  const lines=code.split('\n'),steps=[]
@@ -1068,12 +1290,15 @@ function outline(file,code){
  return {file,title:file,code,steps}
 }
 async function ingest(files){
- let first=projects.length,errors=[]
+ if(!finishInlineEdit(true,false))return
+ let first=-1,errors=[]
  for(const f of files)try{
- if(f.size>6000000)throw Error('File too large')
- projects.push(outline(f.name,await f.text()))
+ let n
+ if(f.name.toLowerCase().endsWith('.codelabs.json'))n=await readImportedProject(f)
+ else{if(f.size>6000000)throw Error('File too large');projects.push(outline(f.name,await f.text()));n=projects.length-1}
+ if(first<0)first=n
  }catch(e){errors.push(f.name+' · '+e.message)}
- if(projects.length>first)openProject(first)
+ if(first>=0)openProject(first)
  if(errors.length)alert(errors.join('\n'))
 }
 $('pick').onclick=()=>$('files').click()
@@ -1943,5 +2168,5 @@ if(typeof ResizeObserver!=='undefined'){
 }else window.addEventListener('resize',updateSourceTail)
 i=Math.min(deck.currentStep||0,deck.steps.length-1)
 opIndex=clampedOperation(deck.steps[i],deck.currentOperation||0)
-persist();build()
+persist();build();refreshProjectLibrary()
 </script></body></html>

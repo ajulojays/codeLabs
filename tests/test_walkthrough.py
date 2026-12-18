@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from urllib.request import urlopen
@@ -43,7 +44,9 @@ def upload(page, data):
          "buffer": json.dumps(data).encode()})
 
 def run():
-    server = subprocess.Popen([sys.executable, str(ROOT / "launch.py")], cwd=ROOT)
+    project_temp = tempfile.TemporaryDirectory()
+    server = subprocess.Popen([sys.executable, str(ROOT / "launch.py")], cwd=ROOT,
+                              env={**os.environ, "CODELABS_PROJECT_DIR": project_temp.name})
     try:
         for _ in range(50):
             try:
@@ -206,6 +209,35 @@ def run():
             expect(reopened.locator("#operationTitle")).to_have_text("Stage 2 · Operation 2")
             expect(reopened.locator("#desc")).to_contain_text("Revised implementation explanation.")
             expect(reopened.locator("#myNoteText")).to_have_text("My additional methodological note.")
+            # Save the complete instance to a local directory and reopen it in a fresh browser.
+            expect(page.locator("#folderPath")).to_contain_text(project_temp.name)
+            page.locator("#approve").click()
+            page.locator("#saveProject").click()
+            expect(page.locator("#folderStatus")).to_contain_text("Saved ")
+            disk_files=list(Path(project_temp.name).glob("*.codelabs.json"))
+            assert len(disk_files)==1
+            saved=json.loads(disk_files[0].read_text())
+            assert saved["project"]["code"]==source
+            assert saved["project"]["steps"][1]["approved"]
+            assert saved["project"]["steps"][1]["operations"][1]["personalNote"]=="My additional methodological note."
+            assert saved["project"]["currentStep"]==1 and saved["project"]["currentOperation"]==1
+            with page.expect_download() as project_download:
+                page.locator("#downloadProject").click()
+            assert json.loads(Path(project_download.value.path()).read_text())["project"]["code"]==source
+            fresh=browser.new_context(viewport={"width":1440,"height":1000})
+            fresh_page=fresh.new_page()
+            fresh_page.on("pageerror",lambda e: errors.append(str(e)))
+            fresh_page.goto("http://127.0.0.1:8080")
+            fresh_page.locator("#projectList button",has_text="Saved on disk").click()
+            expect(fresh_page.locator("#operationTitle")).to_have_text("Stage 2 · Operation 2")
+            expect(fresh_page.locator("#desc")).to_contain_text("Revised implementation explanation.")
+            expect(fresh_page.locator("#myNoteText")).to_have_text("My additional methodological note.")
+            expect(fresh_page.locator("#reviewState")).to_have_text("Approved · 1/4")
+            fresh_page.locator("#toggleProjects").click()
+            expect(fresh_page.locator("#projectSidebar")).to_be_hidden()
+            fresh_page.locator("#toggleProjects").click()
+            expect(fresh_page.locator("#projectSidebar")).to_be_visible()
+            fresh.close()
             # The real final line remains reachable by scrolling, without a forced early jump.
             page.locator("#source").evaluate("el => el.scrollTop = el.scrollHeight")
             expect(page.locator("#operationTitle")).to_have_text("Stage 4 · Operation 2")
@@ -214,6 +246,7 @@ def run():
     finally:
         server.terminate()
         server.wait(timeout=5)
+        project_temp.cleanup()
 
 if __name__ == "__main__":
     run()

@@ -21,6 +21,21 @@ sections = [
     for i, (a, b) in enumerate([(1, 40), (41, 80), (81, 120), (121, 161)], 1)
 ]
 annotations = {"schema": "codelabs.annotations.v1", "source": meta, "sections": sections}
+def make_op(stage, number, a, b):
+    return {"start_line":a,"end_line":b,"title":f"Stage {stage} · Operation {number}",
+            "what":f"Define synthetic values in operation {number}.",
+            "how":f"Lines {a}–{b} assign the variables.",
+            "why":"Prepare the next stage.",
+            "implications":"These are synthetic variables, not clinical results.",
+            "code_refs":[{"start_line":a+1,"end_line":a+2,"label":"Assignment"}]}
+detailed_sections=[]
+for i,section in enumerate(sections,1):
+    a,b=section["start_line"],section["end_line"]
+    midpoint=(a+b)//2
+    detailed_sections.append({**section,"explanation":f"Stage {i} overview.",
+                              "operations":[make_op(i,1,a,midpoint),make_op(i,2,midpoint+1,b)]})
+detailed_annotations={"schema":"codelabs.annotations.v2","source":meta,"sections":detailed_sections}
+
 
 def upload(page, data):
     page.locator("#annotationFile").set_input_files(
@@ -104,7 +119,7 @@ def run():
             requests = []
             def fake_agent(route):
                 requests.append(route.request.post_data_json)
-                route.fulfill(json={"text": json.dumps(annotations)})
+                route.fulfill(json={"text": json.dumps(detailed_annotations)})
             page.route("**/api/whole-source", fake_agent)
             page.locator("#walk").click()
             expect(page.locator("#runWalk")).to_be_enabled()
@@ -115,7 +130,41 @@ def run():
             assert requests[0]["provider"] == "claude"
             assert requests[0]["source"] == source
             assert requests[0]["start_line"] == 1
+            assert "codelabs.annotations.v2" in requests[0]["prompt"]
             expect(page.locator("#reviewState")).to_have_text("Awaiting review · 0/4")
+            expect(page.locator("#operationTitle")).to_have_text("Stage 1 · Operation 1")
+            expect(page.locator("#desc")).to_contain_text("What:")
+            expect(page.locator("#desc")).to_contain_text("How:")
+            expect(page.locator("#desc")).to_contain_text("Why:")
+            expect(page.locator("#desc")).to_contain_text("Implications:")
+            expect(page.locator(".line.focused")).to_have_count(20)
+            expect(page.locator("#quotes")).to_contain_text("Lines 2–3")
+            page.locator("#next").click()
+            expect(page.locator("#heading")).to_have_text("Stage 1")
+            expect(page.locator("#operationTitle")).to_have_text("Stage 1 · Operation 2")
+            expect(page.locator("#range")).to_have_text("Lines 21–40")
+            page.reload()
+            expect(page.locator("#operationTitle")).to_have_text("Stage 1 · Operation 2")
+            page.locator("#next").click()
+            expect(page.locator("#operationTitle")).to_have_text("Stage 2 · Operation 1")
+            page.locator("#source").evaluate("(el) => el.scrollTop = el.querySelector('.line').offsetHeight * 64")
+            expect(page.locator("#operationTitle")).to_have_text("Stage 2 · Operation 2")
+            page.locator("#approve").click()
+            expect(page.locator("#reviewState")).to_have_text("Approved · 1/4")
+            page.locator("#editSection").click()
+            page.locator("#opHow").fill("Revised implementation explanation.")
+            page.locator("#opQuotes").fill("65–66")
+            page.locator("#apply").click()
+            expect(page.locator("#desc")).to_contain_text("Revised implementation explanation.")
+            expect(page.locator("#quotes")).to_contain_text("Lines 65–66")
+            expect(page.locator("#reviewState")).to_have_text("Awaiting review · 0/4")
+            with page.expect_download() as detailed_export:
+                page.locator("#save").click()
+            reopened=context.new_page()
+            reopened.on("pageerror",lambda e: errors.append(str(e)))
+            reopened.goto(Path(detailed_export.value.path()).as_uri())
+            expect(reopened.locator("#operationTitle")).to_have_text("Stage 2 · Operation 2")
+            expect(reopened.locator("#desc")).to_contain_text("Revised implementation explanation.")
             assert not errors, errors
             browser.close()
     finally:

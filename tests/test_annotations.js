@@ -26,7 +26,10 @@ vm.runInContext(script.slice(start,end), sandbox);
   assert(!direct.includes("Save only valid UTF-8 JSON"));
   const example = JSON.parse(brief.split("\n").find(row => row.startsWith('{"schema":')));
   assert.equal(example.source.line_count,5);
-  assert.equal(example.sections[0].explanation,"Purpose: ...\n\nImplementation: ...");
+  assert.equal(example.schema,"codelabs.annotations.v2");
+  assert.equal(example.sections[0].explanation,"Short pipeline overview.");
+  assert.equal(example.sections[0].operations.length,2);
+  assert.deepEqual(Object.keys(example.sections[0].operations[0]).sort(),["code_refs","end_line","how","implications","start_line","title","what","why"].sort());
   const valid = [1,2,3,4].map((a) => ({a,b:a===4?5:a,title:"Stage",text:"Purpose: test"}));
   sandbox.validateRanges(valid,5,code);
   assert.throws(() => sandbox.validateRanges(valid.slice(1),5,code), /4–6/);
@@ -91,17 +94,64 @@ vm.runInContext(script.slice(start,end), sandbox);
   assert.equal(rendered.children[1],"b <- 2");
   assert.equal(rendered.children[3].textContent,"3");
   assert.equal(rendered.children[4],"c <- 3");
+  // Nested operations use original line numbers and all four professor-facing fields.
+  const opsStart=script.indexOf("function operationAtLine("),opsEnd=script.indexOf("function navigate(",opsStart);
+  vm.runInContext(script.slice(opsStart,opsEnd),sandbox);
+  const fields={title:"operation",what:"What happens",how:"Exact implementation",why:"Downstream purpose",implications:"Interpretation"};
+  const nested={a:1,b:5,title:"Stage",operations:[
+    {a:1,b:2,...fields},{a:3,b:5,...fields}
+  ]};
+  sandbox.validateOperations(nested,code.split("\n"));
+  assert.throws(()=>sandbox.validateOperations({...nested,operations:[{...nested.operations[0],b:3},nested.operations[1]]},code.split("\n")), /non-overlapping/);
+  assert.throws(()=>sandbox.validateOperations({...nested,operations:[{...nested.operations[0],why:""},nested.operations[1]]},code.split("\n")), /needs why/);
+  assert.throws(()=>sandbox.validateOperations({...nested,operations:[nested.operations[0]]},code.split("\n")), /entire section/);
+  assert.equal(sandbox.operationAtLine(nested,4),1);
+  assert.equal(sandbox.clampedOperation(nested,9),1);
+  assert.match(sandbox.operationText(fields),/Why: Downstream purpose/);
+  assert.match(sandbox.operationText(fields),/Implications: Interpretation/);
+  const asJSON=x=>JSON.parse(JSON.stringify(x));
+  assert.deepEqual(asJSON(sandbox.adjacentPosition([nested,{a:6,b:7}],0,0,1)),[0,1]);
+  assert.deepEqual(asJSON(sandbox.adjacentPosition([nested,{a:6,b:7}],0,1,1)),[1,0]);
+  assert.deepEqual(asJSON(sandbox.adjacentPosition([nested,{a:6,b:7}],1,0,-1)),[0,1]);
+  assert.equal(sandbox.adjacentPosition([nested],0,0,-1),null);
+  const imported=sandbox.importOperations([{start_line:1,end_line:2,...fields,code_refs:[{start_line:2,end_line:2,label:"Quote"}]}]);
+  assert.deepEqual(asJSON(imported[0].codeRefs),[{a:2,b:2,label:"Quote"}]);
+  const annoStart=script.indexOf("function applyAnnotations("),annoEnd=script.indexOf("$('walk').onclick",annoStart);
+  const input={file:"synthetic.R",sha,n:5};
+  const opened=[];
+  const current={file:"synthetic.R",code};
+  Object.assign(sandbox,{deck:current,projects:[current],$:()=>({close(){}}),openProject:k=>opened.push(k)});
+  vm.runInContext(script.slice(annoStart,annoEnd),sandbox);
+  const v2={schema:"codelabs.annotations.v2",source:{name:input.file,sha256:sha,line_count:5},sections:[1,2,3,4].map(a=>({
+    start_line:a,end_line:a===4?5:a,title:"Section "+a,explanation:"Overview",operations:[{
+      start_line:a,end_line:a===4?5:a,...fields,code_refs:[{start_line:a,end_line:a,label:"Quote"}]
+    }]
+  }))};
+  sandbox.applyAnnotations(v2,{...input,deck:current},true);
+  assert.equal(sandbox.projects.length,2);
+  assert.equal(sandbox.projects[1].steps[0].operations[0].why,"Downstream purpose");
+  const invalid=structuredClone(v2);
+  delete invalid.sections[0].operations[0].how;
+  assert.throws(()=>sandbox.applyAnnotations(invalid,{...input,deck:current},true),/needs how/);
+  const v1={...v2,schema:"codelabs.annotations.v1"};
+  assert.throws(()=>sandbox.applyAnnotations(v1,{...input,deck:current},true),/operation-level explanations/);
+  sandbox.applyAnnotations(v1,{...input,deck:current});
+  assert(!sandbox.projects.at(-1).steps[0].operations);
   // Test scroll selection behavior with synthetic positions, including overlap stability.
   const followStart=script.indexOf("function followSource("),followEnd=script.indexOf("function syncSourceScroll(",followStart);
   const rows=Array.from({length:20},(_,k)=>({getBoundingClientRect:()=>({bottom:(k+1)*10-sandbox.scrollTop})}));
   let changed=[];
   const sourceBox={clientHeight:30,scrollHeight:200,get scrollTop(){return sandbox.scrollTop},getBoundingClientRect:()=>({top:0})};
-  Object.assign(sandbox,{deck:{steps:[{a:1,b:10},{a:11,b:20}]},i:0,scrollTop:105,selectionMode:false,anchor:0,
+  Object.assign(sandbox,{deck:{steps:[{a:1,b:10},{a:11,b:20}]},i:0,scrollTop:105,selectionMode:false,anchor:0,opIndex:0,
     document:{querySelector:()=>null},$:id=>id==="follow"?{checked:true}:id==="source"?sourceBox:{children:rows},
-    go:(k,scroll)=>changed.push([k,scroll]),syncSourceScroll:()=>{}});
+    go:(k,scroll,op)=>changed.push([k,scroll,op]),syncSourceScroll:()=>{}});
   vm.runInContext(script.slice(followStart,followEnd),sandbox);
   sandbox.followSource();
-  assert.deepEqual(changed,[[1,false]]);
+  assert.deepEqual(changed,[[1,false,0]]);
   sandbox.i=1;sandbox.followSource();assert.equal(changed.length,1);
-  console.log("PASS: syntax, one-session request, annotation validation, exact source quotes, manual citation ranges, and scroll-linked slide selection");
+  sandbox.deck.steps[1].operations=[{a:11,b:15},{a:16,b:20}];
+  sandbox.scrollTop=151;sandbox.followSource();
+  assert.deepEqual(changed.at(-1),[1,false,1]);
+  sandbox.opIndex=1;sandbox.followSource();assert.equal(changed.length,2);
+  console.log("PASS: syntax, one-session request, annotation validation, exact source quotes, manual citation ranges, nested operation validation and scroll-linked operation selection");
 })().catch(err=>{console.error(err);process.exitCode=1});
